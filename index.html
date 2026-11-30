@@ -1249,7 +1249,7 @@ function openImport(){modal(`<h3>Importa sfondo</h3>
 <div class="hint"><b>DXF</b> (con anteprima, layer e unità), PDF o immagine (PNG/JPG). Puoi anche trascinare il file DXF sulla finestra.<br><b>DWG</b>: va prima salvato come DXF (comando DXFOUT).</div>
 <div class="row"><label>PDF: pagina</label><input type="number" id="ip" value="1" min="1"></div>
 <div class="row"><label>PDF: scala 1:</label><input type="number" id="is" placeholder="es. 100 (vuoto = calibra poi)"></div>
-<div class="row"><label>File</label><input type="file" id="if" accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg,.webp,.gif"></div>
+<div class="row"><label>File</label><input type="file" id="if"></div>
 <div class="hint" id="ist"></div><div class="btns"><button id="ic">Chiudi</button></div>`,b=>{b.querySelector('#ic').onclick=closeModal;b.querySelector('#if').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=b.querySelector('#ist');st.textContent='Importo…';try{const nm=f.name.toLowerCase();
 if(nm.endsWith('.dwg')){st.innerHTML=DWG_HELP;return}
 if(nm.endsWith('.dxf')){await readDxfFile(f);return}
@@ -2072,7 +2072,7 @@ function loadFile(file){const r=new FileReader();r.onload=()=>{let o;try{o=JSON.
 const when=t=>new Date(t).toLocaleString('it-IT',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
 function openLoad(){const cloud=!!(DB&&ready);const list=cloud?[]:archList().filter(p=>p.id!==CUR);
  const rows=(hasWork()?`<div class="prow cur"><span class="nm">${esc(CURNAME)}<small>ultimo lavoro</small></span><button data-a="cur">Apri</button></div>`:'')+list.map(p=>`<div class="prow" data-id="${esc(p.id)}"><span class="nm">${esc(p.name)}<small>${when(p.at)}</small></span><button data-a="open">Apri</button><button data-a="del">Elimina</button></div>`).join('');
- modal(`<h3>Carica progetto</h3><div class="plist">${rows||'<div class="hint">Nessun progetto salvato su questo dispositivo.</div>'}</div><div class="btns"><button class="pri" id="lf">Apri un file .json</button>${cloud?'<button id="lc">Progetti sincronizzati</button>':''}<button id="lx">Chiudi</button></div><input type="file" id="lin" accept=".json,application/json" hidden>`,b=>{
+ modal(`<h3>Carica progetto</h3><div class="plist">${rows||'<div class="hint">Nessun progetto salvato su questo dispositivo.</div>'}</div><div class="btns"><button class="pri" id="lf">Apri un file .json</button>${cloud?'<button id="lc">Progetti sincronizzati</button>':''}<button id="lx">Chiudi</button></div><input type="file" id="lin" hidden>`,b=>{
  b.querySelector('#lx').onclick=closeModal;const fi=b.querySelector('#lin');b.querySelector('#lf').onclick=()=>fi.click();fi.onchange=()=>{if(fi.files[0])loadFile(fi.files[0])};
  const lc=b.querySelector('#lc');if(lc)lc.onclick=()=>{closeModal();hideHome();openProjects()};
  b.querySelectorAll('.prow button').forEach(x=>x.onclick=()=>{const id=x.closest('.prow').dataset.id,a=x.dataset.a;
