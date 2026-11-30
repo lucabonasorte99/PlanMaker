@@ -181,6 +181,7 @@ body.dark #lpop,body.dark #pop,body.dark #obar{border-color:#1e3a5f}
 #modal .box.wide{width:min(860px,96vw)}.dxfwrap{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}.dxfprev{flex:1 1 380px;min-width:260px}.dxfprev canvas{width:100%;height:min(380px,46vh);border:1px solid var(--line);border-radius:8px;display:block}.dxfopt{flex:1 1 240px;min-width:220px}
 .dxfopt .row label{flex:0 0 auto;font-size:12px}.dxfopt select{flex:1}.dxfhead{display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px}.dxfhead button{padding:3px 8px;font-size:12px;margin-left:4px}#dxl{max-height:min(210px,30vh);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:2px 6px}
 .dxchk{display:flex;align-items:center;gap:8px;min-height:30px;font-size:13px;cursor:pointer}.dxchk i{width:12px;height:12px;border-radius:3px;border:1px solid var(--mute);flex:none}.dxchk span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dxchk small{color:var(--mute)}
+.imsrc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.imsrc button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;min-height:120px;text-align:center}.imsrc svg{width:34px;height:34px;fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.imsrc small{color:var(--mute);font-size:12px}
 .tplg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0}.tpl{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}.tpl canvas{border-radius:8px}.tpl small{color:var(--mute)}
 @media(max-width:819px){#home{align-items:flex-end;justify-content:center;padding:12px}#homeCard{width:100%;max-width:440px;max-height:66%;padding:16px}#homeCard button{min-height:50px;padding:9px 14px}}
 @media(max-height:560px){#homeCard{padding:12px 16px}#homeCard button{min-height:42px;padding:6px 14px;margin-top:6px}#homeCard button small{display:none}#homeCard .hhead{margin-bottom:6px}}
@@ -1245,12 +1246,31 @@ async function uploadUnder(blob,type){if(!ASSETS)return;try{const r=await ASSETS
 const lid=()=>Math.random().toString(36).slice(2,10);
 async function setUnderImg(d){const L=lid();UH={kind:'img',src:d.src,w:d.w,h:d.h,lid:L};UH.img=new Image();UH.img.onload=draw;UH.img.src=d.src;S.under={kind:'img',x:0,y:0,s:d.s,op:.6,vis:true,w:d.w,h:d.h,lid:L};await uploadUnder(dataURLtoBlob(d.src),'image/jpeg');persistUnder();commit();panel();fitAll()}
 async function setUnderDxf(r,hide){const L=lid(),pts=dxfSnapPts(r.dx,new Set(hide||[]));UH={kind:'dxf',dx:r.dx,pts,w:r.w,h:r.h,lid:L};S.under={kind:'dxf',x:0,y:0,s:1,op:.9,vis:true,w:r.w,h:r.h,lid:L,hide:hide||[]};await uploadUnder(new Blob([JSON.stringify({dx:r.dx,pts,w:r.w,h:r.h})]),'application/json');persistUnder();commit();panel();fitAll()}
+const onTablet=()=>{try{return touchUI||matchMedia('(pointer:coarse)').matches}catch(e){return touchUI}};
+/* da uno ZIP prende il primo DXF; riconosce un DXF anche se Drive o WhatsApp hanno cambiato il nome */
+async function unzipDxf(file){const u=new Uint8Array(await file.arrayBuffer()),v=new DataView(u.buffer);let e=-1;for(let i=u.length-22;i>=0&&i>u.length-66000;i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)throw new Error('ZIP non leggibile');
+ let p=v.getUint32(e+16,true);for(let k=v.getUint16(e+10,true);k>0&&v.getUint32(p,true)===0x02014b50;k--){const method=v.getUint16(p+10,true),csize=v.getUint32(p+20,true),usize=v.getUint32(p+24,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true),name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+  if(/\.dxf$/i.test(name)&&!name.startsWith('__MACOSX')){if(usize>80e6)throw new Error('Il DXF nello ZIP è troppo grande');const start=off+30+v.getUint16(off+26,true)+v.getUint16(off+28,true),data=u.subarray(start,start+csize);let out;
+   if(method===0)out=data;else if(method===8){if(!window.DecompressionStream)throw new Error('Questo browser non apre gli ZIP: estrai prima il file DXF');out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}else throw new Error('Compressione dello ZIP non supportata');
+   return new File([out],name.split('/').pop())}p+=46+nl+xl+cl}
+ throw new Error('Nello ZIP non c’è nessun file DXF')}
+async function normalizeImport(f){const n=f.name.toLowerCase();if(/\.(dxf|dwg|pdf|png|jpe?g|webp|gif)$/.test(n))return f;
+ const h=new Uint8Array(await f.slice(0,200).arrayBuffer()),s=String.fromCharCode(...h);if(h[0]===0x50&&h[1]===0x4b)return unzipDxf(f);if(/^\s*(999[\s\S]*?\s)?0\r?\n\s*SECTION/.test(s))return new File([f],f.name+'.dxf');return f}
+/* file mandato a PlanMaker con "Condividi" da Drive, WhatsApp o File: lo ha messo da parte il service worker */
+async function takeShared(){if(!/[?&]shared=1/.test(location.search)||!window.caches)return;try{history.replaceState(null,'',location.pathname)}catch(e){}
+ try{const c=await caches.open('planmaker-share'),r=await c.match('./shared-file');if(!r){toast('Nessun file ricevuto');return}let name='disegno.dxf';try{name=decodeURIComponent(r.headers.get('x-name')||name)}catch(e){}const blob=await r.blob();await c.delete('./shared-file');
+  const f=await normalizeImport(new File([blob],name)),n=f.name.toLowerCase();if(n.endsWith('.dxf'))await readDxfFile(f);else if(n.endsWith('.dwg'))modal(`<h3>File DWG</h3><div class="hint">${DWG_HELP}</div><div class="btns"><button class="pri" id="dwx">Ho capito</button></div>`,b=>{b.querySelector('#dwx').onclick=closeModal});else toast('Da “Condividi” si importano i file DXF (anche in ZIP)')}catch(e){toast('File non importato: '+e.message)}}
 function openImport(){modal(`<h3>Importa sfondo</h3>
 <div class="hint"><b>DXF</b> (con anteprima, layer e unità), PDF o immagine (PNG/JPG). Puoi anche trascinare il file DXF sulla finestra.<br><b>DWG</b>: va prima salvato come DXF (comando DXFOUT).</div>
+${onTablet()?`<div class="imsrc"><button id="imDev"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><b>Dal dispositivo</b><small>Download, file ricevuti da WhatsApp</small></button><button id="imDrive"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 10v5M9.5 13l2.5 2.5 2.5-2.5"/></svg><b>Da Google Drive</b><small>Scegli Drive nella finestra dei file</small></button></div><div class="hint" id="imhelp"></div>`:''}
 <div class="row"><label>PDF: pagina</label><input type="number" id="ip" value="1" min="1"></div>
 <div class="row"><label>PDF: scala 1:</label><input type="number" id="is" placeholder="es. 100 (vuoto = calibra poi)"></div>
-<div class="row"><label>File</label><input type="file" id="if"></div>
-<div class="hint" id="ist"></div><div class="btns"><button id="ic">Chiudi</button></div>`,b=>{b.querySelector('#ic').onclick=closeModal;b.querySelector('#if').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=b.querySelector('#ist');st.textContent='Importo…';try{const nm=f.name.toLowerCase();
+<div class="row"${onTablet()?' style="display:none"':''}><label>File</label><input type="file" id="if"></div>
+<div class="hint" id="ist"></div><div class="btns"><button id="ic">Chiudi</button></div>`,b=>{b.querySelector('#ic').onclick=closeModal;
+{const dev=b.querySelector('#imDev'),drv=b.querySelector('#imDrive'),inp=b.querySelector('#if'),help=b.querySelector('#imhelp');if(dev){dev.onclick=()=>{help.textContent='';inp.value='';inp.click()};
+ /* una pagina web non può aprire Drive da sola: si passa dalla finestra dei file del tablet, dove Drive è una delle posizioni */
+ drv.onclick=()=>{help.innerHTML=/iPad|iPhone|Macintosh/.test(navigator.userAgent)?'Nella finestra <b>File</b> tocca <b>Sfoglia</b> e scegli <b>Google Drive</b> (serve l’app Drive attivata in File → Modifica).':'Nella finestra che si apre tocca <b>☰</b> in alto a sinistra e scegli <b>Drive</b>. Se vedi solo foto e fotocamera, tocca <b>File</b> o <b>Sfoglia</b>. In alternativa, dall’app Drive: <b>⋮ → Invia una copia → PlanMaker</b>.';inp.value='';inp.click()}}}
+b.querySelector('#if').onchange=async e=>{let f=e.target.files[0];if(!f)return;const st=b.querySelector('#ist');st.textContent='Importo…';try{f=await normalizeImport(f);const nm=f.name.toLowerCase();
 if(nm.endsWith('.dwg')){st.innerHTML=DWG_HELP;return}
 if(nm.endsWith('.dxf')){await readDxfFile(f);return}
 else if(nm.endsWith('.pdf')){const d=await importPDF(f,parseInt(b.querySelector('#ip').value),parseFloat(b.querySelector('#is').value));await setUnderImg(d);toast(`PDF pagina ${d.page}/${d.pages} importato`)}
@@ -2151,6 +2171,7 @@ addEventListener('resize',()=>{if(!$('#home').hidden&&!HA.raf)HA.raf=requestAnim
 addEventListener('keydown',e=>{if($('#home').hidden||$('#modal').style.display==='flex')return;if(e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ')e.stopImmediatePropagation()},true);
 applyTbSide();initTheme();restore();buildTools();try{if(localStorage.getItem('planimetria-lib')==='0')$('#app').classList.add('noL')}catch(e){}spState();buildLib();states=[snap()];si=0;setTool('select');panel();resize();if(S.items.length||S.under)fitAll();setSync('local','Salvato su questo dispositivo');gridUI();initSync();
 if(SET.home!==false)showHome();
+takeShared();
 </script>
 <script>
 /* App installabile: funziona offline quando è pubblicata su https (es. GitHub Pages) */
