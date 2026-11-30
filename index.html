@@ -181,7 +181,7 @@ body.dark #lpop,body.dark #pop,body.dark #obar{border-color:#1e3a5f}
 #modal .box.wide{width:min(860px,96vw)}.dxfwrap{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}.dxfprev{flex:1 1 380px;min-width:260px}.dxfprev canvas{width:100%;height:min(380px,46vh);border:1px solid var(--line);border-radius:8px;display:block}.dxfopt{flex:1 1 240px;min-width:220px}
 .dxfopt .row label{flex:0 0 auto;font-size:12px}.dxfopt select{flex:1}.dxfhead{display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px}.dxfhead button{padding:3px 8px;font-size:12px;margin-left:4px}#dxl{max-height:min(210px,30vh);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:2px 6px}
 .dxchk{display:flex;align-items:center;gap:8px;min-height:30px;font-size:13px;cursor:pointer}.dxchk i{width:12px;height:12px;border-radius:3px;border:1px solid var(--mute);flex:none}.dxchk span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dxchk small{color:var(--mute)}
-.imsrc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.imsrc button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;min-height:120px;text-align:center}.imsrc svg{width:34px;height:34px;fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.imsrc small{color:var(--mute);font-size:12px}
+.imsrc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.imsrc button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;min-height:120px;text-align:center}.imsrc svg{width:34px;height:34px;fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.imsrc small{color:var(--mute);font-size:12px}.impdf{margin:6px 0}.impdf summary{cursor:pointer;min-height:30px;font-size:13px}
 .tplg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0}.tpl{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}.tpl canvas{border-radius:8px}.tpl small{color:var(--mute)}
 @media(max-width:819px){#home{align-items:flex-end;justify-content:center;padding:12px}#homeCard{width:100%;max-width:440px;max-height:66%;padding:16px}#homeCard button{min-height:50px;padding:9px 14px}}
 @media(max-height:560px){#homeCard{padding:12px 16px}#homeCard button{min-height:42px;padding:6px 14px;margin-top:6px}#homeCard button small{display:none}#homeCard .hhead{margin-bottom:6px}}
@@ -1261,15 +1261,26 @@ async function takeShared(){if(!/[?&]shared=1/.test(location.search)||!window.ca
  try{const c=await caches.open('planmaker-share'),r=await c.match('./shared-file');if(!r){toast('Nessun file ricevuto');return}let name='disegno.dxf';try{name=decodeURIComponent(r.headers.get('x-name')||name)}catch(e){}const blob=await r.blob();await c.delete('./shared-file');
   const f=await normalizeImport(new File([blob],name)),n=f.name.toLowerCase();if(n.endsWith('.dxf'))await readDxfFile(f);else if(n.endsWith('.dwg'))modal(`<h3>File DWG</h3><div class="hint">${DWG_HELP}</div><div class="btns"><button class="pri" id="dwx">Ho capito</button></div>`,b=>{b.querySelector('#dwx').onclick=closeModal});else toast('Da “Condividi” si importano i file DXF (anche in ZIP)')}catch(e){toast('File non importato: '+e.message)}}
 function openImport(){modal(`<h3>Importa sfondo</h3>
-<div class="hint"><b>DXF</b> (con anteprima, layer e unità), PDF o immagine (PNG/JPG). Puoi anche trascinare il file DXF sulla finestra.<br><b>DWG</b>: va prima salvato come DXF (comando DXFOUT).</div>
-${onTablet()?`<div class="imsrc"><button id="imDev"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><b>Dal dispositivo</b><small>Download, file ricevuti da WhatsApp</small></button><button id="imDrive"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 10v5M9.5 13l2.5 2.5 2.5-2.5"/></svg><b>Da Google Drive</b><small>Scegli Drive nella finestra dei file</small></button></div><div class="hint" id="imhelp"></div>`:''}
+<div class="hint">Scegli che cosa vuoi importare.</div>
+<div class="imsrc">
+<button data-k="dxf"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><b>Disegno DXF</b><small>Dal dispositivo (anche in ZIP)</small></button>
+<button data-k="drive"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 10v5M9.5 13l2.5 2.5 2.5-2.5"/></svg><b>DXF da Google Drive</b><small>Scegli Drive nella finestra dei file</small></button>
+<button data-k="pdf"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M9 13h6M9 16h6"/></svg><b>PDF</b><small>Una pagina, come sfondo</small></button>
+<button data-k="img"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="9" r="1.4"/></svg><b>Immagine</b><small>Foto o scansione (PNG, JPG)</small></button></div>
+<div class="hint" id="imhelp"></div>
+<details class="impdf"><summary>Opzioni per il PDF: pagina e scala</summary>
 <div class="row"><label>PDF: pagina</label><input type="number" id="ip" value="1" min="1"></div>
-<div class="row"><label>PDF: scala 1:</label><input type="number" id="is" placeholder="es. 100 (vuoto = calibra poi)"></div>
-<div class="row"${onTablet()?' style="display:none"':''}><label>File</label><input type="file" id="if"></div>
+<div class="row"><label>PDF: scala 1:</label><input type="number" id="is" placeholder="es. 100 (vuoto = calibra poi)"></div></details>
+<input type="file" id="if" style="display:none">
+<div class="hint">I file <b>DWG</b> vanno prima salvati come DXF in AutoCAD (comando DXFOUT).</div>
 <div class="hint" id="ist"></div><div class="btns"><button id="ic">Chiudi</button></div>`,b=>{b.querySelector('#ic').onclick=closeModal;
-{const dev=b.querySelector('#imDev'),drv=b.querySelector('#imDrive'),inp=b.querySelector('#if'),help=b.querySelector('#imhelp');if(dev){dev.onclick=()=>{help.textContent='';inp.value='';inp.click()};
- /* una pagina web non può aprire Drive da sola: si passa dalla finestra dei file del tablet, dove Drive è una delle posizioni */
- drv.onclick=()=>{help.innerHTML=/iPad|iPhone|Macintosh/.test(navigator.userAgent)?'Nella finestra <b>File</b> tocca <b>Sfoglia</b> e scegli <b>Google Drive</b> (serve l’app Drive attivata in File → Modifica).':'Nella finestra che si apre tocca <b>☰</b> in alto a sinistra e scegli <b>Drive</b>. Se vedi solo foto e fotocamera, tocca <b>File</b> o <b>Sfoglia</b>. In alternativa, dall’app Drive: <b>⋮ → Invia una copia → PlanMaker</b>.';inp.value='';inp.click()}}}
+{const inp=b.querySelector('#if'),help=b.querySelector('#imhelp'),apple=/iPad|iPhone|Macintosh/.test(navigator.userAgent);
+ b.querySelectorAll('.imsrc button').forEach(x=>x.onclick=()=>{const k=x.dataset.k;
+  /* per il DXF nessun filtro: molti tablet non riconoscono l'estensione e renderebbero il file non selezionabile */
+  if(k==='pdf')inp.setAttribute('accept','.pdf,application/pdf');else if(k==='img')inp.setAttribute('accept','image/*');else inp.removeAttribute('accept');
+  /* una pagina web non può aprire Drive da sola: si passa dalla finestra dei file, dove Drive è una delle posizioni */
+  help.innerHTML=k==='drive'?(apple?'Nella finestra <b>File</b> tocca <b>Sfoglia</b> e scegli <b>Google Drive</b>.':'Nella finestra che si apre tocca <b>☰</b> in alto a sinistra e scegli <b>Drive</b>. In alternativa, dall’app Drive: <b>⋮ → Invia una copia → PlanMaker</b>.'):k==='dxf'?'Se si aprono solo foto o fotocamera, tocca <b>File</b> o <b>Sfoglia</b> e cerca in <b>Download</b>.':'';
+  inp.value='';inp.click()})}
 b.querySelector('#if').onchange=async e=>{let f=e.target.files[0];if(!f)return;const st=b.querySelector('#ist');st.textContent='Importo…';try{f=await normalizeImport(f);const nm=f.name.toLowerCase();
 if(nm.endsWith('.dwg')){st.innerHTML=DWG_HELP;return}
 if(nm.endsWith('.dxf')){await readDxfFile(f);return}
