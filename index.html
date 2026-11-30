@@ -178,6 +178,9 @@ body.dark #lpop,body.dark #pop,body.dark #obar{border-color:#1e3a5f}
 #app.tbR>header{grid-column:1/5;grid-row:1}#app.tbR>#left{grid-column:1;grid-row:2;min-height:0}#app.tbR>main{grid-column:2;grid-row:2}#app.tbR>#right{grid-column:3;grid-row:2;min-height:0}#app.tbR>footer{grid-column:1/5;grid-row:3}
 #app.tbR>#tb{grid-column:4;grid-row:2;flex-direction:column;overflow-x:hidden;overflow-y:auto;min-height:0;padding:6px;border-bottom:0;border-left:1px solid var(--line)}
 #app.tbR #tb .tgrp{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:none;align-content:start}#app.tbR #tb .tbtn{min-width:0;min-height:54px;padding:4px 1px;font-size:10px}#app.tbR #tb .vsep{width:auto;height:1px;margin:5px 2px;flex:none}
+#modal .box.wide{width:min(860px,96vw)}.dxfwrap{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}.dxfprev{flex:1 1 380px;min-width:260px}.dxfprev canvas{width:100%;height:min(380px,46vh);border:1px solid var(--line);border-radius:8px;display:block}.dxfopt{flex:1 1 240px;min-width:220px}
+.dxfopt .row label{flex:0 0 auto;font-size:12px}.dxfopt select{flex:1}.dxfhead{display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px}.dxfhead button{padding:3px 8px;font-size:12px;margin-left:4px}#dxl{max-height:min(210px,30vh);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:2px 6px}
+.dxchk{display:flex;align-items:center;gap:8px;min-height:30px;font-size:13px;cursor:pointer}.dxchk i{width:12px;height:12px;border-radius:3px;border:1px solid var(--mute);flex:none}.dxchk span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dxchk small{color:var(--mute)}
 .tplg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0}.tpl{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}.tpl canvas{border-radius:8px}.tpl small{color:var(--mute)}
 @media(max-width:819px){#home{align-items:flex-end;justify-content:center;padding:12px}#homeCard{width:100%;max-width:440px;max-height:66%;padding:16px}#homeCard button{min-height:50px;padding:9px 14px}}
 @media(max-height:560px){#homeCard{padding:12px 16px}#homeCard button{min-height:42px;padding:6px 14px;margin-top:6px}#homeCard button small{display:none}#homeCard .hhead{margin-bottom:6px}}
@@ -625,7 +628,7 @@ else{s=localStorage.getItem('planimetria-v1');if(s){const o=JSON.parse(s);if(o.u
 function underReady(){const u=S.under;return !!(u&&UH.kind&&(u.asset?UH.asset===u.asset:(u.lid&&UH.lid===u.lid)))}
 function ensureUnder(){const u=S.under;if(!u||!u.asset||UH.asset===u.asset)return;const id=u.asset;UH={asset:id,kind:null};const url='/_blob/'+id;
 if(u.kind==='img'){const im=new Image();im.onload=()=>{if(UH.asset===id){UH.kind='img';UH.img=im;UH.w=u.w||im.width;UH.h=u.h||im.height;draw();panel()}};im.onerror=()=>toast('Sfondo non disponibile');im.src=url}
-else fetch(url).then(r=>r.json()).then(o=>{if(UH.asset===id){UH.kind='dxf';UH.prims=o.prims;UH.pts=o.pts;UH.w=o.w;UH.h=o.h;draw();panel()}}).catch(()=>toast('Sfondo non disponibile'))}
+else fetch(url).then(r=>r.json()).then(o=>{if(UH.asset===id){UH.kind='dxf';UH.prims=o.prims;UH.dx=o.dx;UH.pts=o.pts;UH.w=o.w;UH.h=o.h;draw();panel()}}).catch(()=>toast('Sfondo non disponibile'))}
 
 /* ---------- strumenti ---------- */
 const ICO={
@@ -877,7 +880,8 @@ else if(k==='allinea'){ctx.moveTo(s[0]-5,s[1]);ctx.lineTo(s[0]+5,s[1]);ctx.moveT
 else{ctx.arc(s[0],s[1],2,0,7);ctx.stroke()}}
 function drawUnder(){const u=S.under;if(!u||!u.vis||!underReady()||!L('sfondo').v)return;ctx.save();const o=w2s(u.x,u.y);ctx.translate(o[0],o[1]);ctx.scale(u.s*view.z,u.s*view.z);ctx.globalAlpha=u.op;
 if(UH.kind==='img'&&UH.img&&UH.img.complete)ctx.drawImage(UH.img,0,0);
-else if(UH.kind==='dxf'){ctx.strokeStyle=TH.under;ctx.lineWidth=1/(u.s*view.z);ctx.beginPath();for(const p of UH.prims){if(p.k==='l'){ctx.moveTo(p.x1,p.y1);ctx.lineTo(p.x2,p.y2)}else if(p.k==='c'){ctx.moveTo(p.x+p.r,p.y);ctx.arc(p.x,p.y,p.r,0,7)}else{ctx.moveTo(p.x+p.r*Math.cos(-rad(p.sa)),p.y+p.r*Math.sin(-rad(p.sa)));ctx.arc(p.x,p.y,p.r,-rad(p.sa),-rad(p.ea),true)}}ctx.stroke()}
+else if(UH.kind==='dxf'&&UH.dx)drawDxfUnder(ctx,UH.dx,1/(u.s*view.z),{hidden:hiddenSet(u),mono:u.mono,ink:TH.under,zoom:u.s*view.z});
+else if(UH.kind==='dxf'&&UH.prims){ctx.strokeStyle=TH.under;ctx.lineWidth=1/(u.s*view.z);ctx.beginPath();for(const p of UH.prims){if(p.k==='l'){ctx.moveTo(p.x1,p.y1);ctx.lineTo(p.x2,p.y2)}else if(p.k==='c'){ctx.moveTo(p.x+p.r,p.y);ctx.arc(p.x,p.y,p.r,0,7)}else{ctx.moveTo(p.x+p.r*Math.cos(-rad(p.sa)),p.y+p.r*Math.sin(-rad(p.sa)));ctx.arc(p.x,p.y,p.r,-rad(p.sa),-rad(p.ea),true)}}ctx.stroke()}
 ctx.restore()}
 /* misure parziali di porte e finestre: distanza dagli spigoli del muro o dalle aperture vicine */
 const isAp=i=>{const d=i&&i.t==='block'&&LIBMAP[i.bid];return !!(d&&d.lock&&(d.cat==='Porte'||d.cat==='Finestre'))};
@@ -1045,7 +1049,7 @@ function rotSel(a){const i=getItem(sel);if(i&&i.t==='block'){i.rot=((i.rot+a)%36
 function dup(){const ids=selIds();if(!ids.length)return;const nw=[];ids.forEach(id=>{const i=getItem(id);if(!i)return;const c=JSON.parse(JSON.stringify(i));c.id=S.nid++;if(c.pts)c.pts=c.pts.map(p=>[p[0]+30,p[1]+30]);else if(c.t==='dim'){dimKeys(c).forEach(k=>c[k]=[c[k][0]+30,c[k][1]+30])}else{c.x+=30;c.y+=30}S.items.push(c);nw.push(c.id)});setSelIds(nw);commit();panel();draw()}
 
 /* ---------- finestre di dialogo ---------- */
-function modal(html,setup){const m=$('#modal');$('#mbox').innerHTML=html;delete $('#mbox').dataset.k;m.style.display='flex';m.onclick=e=>{if(e.target===m)closeModal()};setup&&setup($('#mbox'))}
+function modal(html,setup){const m=$('#modal');$('#mbox').classList.remove('wide');$('#mbox').innerHTML=html;delete $('#mbox').dataset.k;m.style.display='flex';m.onclick=e=>{if(e.target===m)closeModal()};setup&&setup($('#mbox'))}
 function closeModal(){$('#modal').style.display='none'}
 function askParams(id,list,n){const it=S.items.find(x=>x.id===id),q=list[n];if(!it||!q)return;askNumber(q.n,(it.p||{})[q.k]!=null?it.p[q.k]:q.min,v=>{if(!isNaN(v)){it.p[q.k]=Math.max(q.min,Math.min(q.max,Math.round(v)));commit()}panel();obar();draw();askParams(id,list,n+1)},()=>{})}
 function askNumber(title,def,ok,cancel){modal(`<h3>${title}</h3><div class="row"><input type="number" id="mv" value="${def}" step="any"></div><div class="btns"><button class="pri" id="mok">OK</button><button id="mno">Annulla</button></div>`,b=>{const i=b.querySelector('#mv');i.focus();i.select();const go=()=>{const v=parseFloat(i.value);closeModal();ok(v)};b.querySelector('#mok').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};b.querySelector('#mno').onclick=()=>{closeModal();cancel&&cancel()}})}
@@ -1076,40 +1080,159 @@ else if(msel.length>1){h('Selezione multipla');p.insertAdjacentHTML('beforeend',
 h('Arredi: riempimento predefinito');swatches(p,S.furnCol||'',v=>{S.furnCol=v;commit();panel();draw()});h('Arredi: linee predefinite');swatches(p,S.furnLine||'',v=>{S.furnLine=v;commit();panel();draw()},LINEPAL);p.insertAdjacentHTML('beforeend','<div class="hint">Vale per tutti gli arredi senza un colore proprio. Seleziona un mobile per dargli un colore diverso.</div>');add('Passo griglia cm',S.grid,v=>{if(v>0){S.grid=v;gridUI()}});
 p.insertAdjacentHTML('beforeend',`<div class="hint">Elementi: ${S.items.length}</div>`);
 h('Sfondo importato');if(S.under){const u=S.under;const r=document.createElement('div');r.className='row';r.innerHTML=`<label>Opacità</label><input type="range" min="0.1" max="1" step="0.05" value="${u.op}">`;r.querySelector('input').oninput=e=>{u.op=parseFloat(e.target.value);draw()};r.querySelector('input').onchange=()=>commit();p.appendChild(r);
+if(u.kind==='dxf'&&UH.dx&&underReady()){const hid=hiddenSet(u),apply=()=>{u.hide=[...hid];UH.pts=dxfSnapPts(UH.dx,hid);commit();draw()};
+ const mk=(txt,on,fn,color)=>{const lb=document.createElement('label');lb.className='dxchk';const cb=document.createElement('input');cb.type='checkbox';cb.checked=on;cb.onchange=()=>fn(cb.checked);lb.appendChild(cb);if(color){const sw=document.createElement('i');sw.style.background=color;lb.appendChild(sw)}const t=document.createElement('span');t.textContent=txt;lb.appendChild(t);return lb};
+ p.appendChild(mk('Colori originali del DXF',!u.mono,v=>{u.mono=!v;commit();draw()}));const det=document.createElement('details');det.innerHTML='<summary>Layer del DXF</summary>';det.open=!!panel.dxfOpen;det.ontoggle=()=>{panel.dxfOpen=det.open};
+ const used=new Set(UH.dx.groups.map(g=>g.l).concat(UH.dx.texts.map(t=>t[0])));UH.dx.layers.map((l,i)=>[l,i]).filter(([l,i])=>used.has(i)).sort((a,b)=>a[0].n.localeCompare(b[0].n,'it',{numeric:true})).forEach(([l])=>det.appendChild(mk(l.n,!hid.has(l.n),v=>{v?hid.delete(l.n):hid.add(l.n);apply()},inkFor(l.c,TH.under))));p.appendChild(det)}
 bar(btn(u.vis?'Nascondi':'Mostra',()=>{u.vis=!u.vis;commit();panel();draw()}),btn('Calibra scala',()=>setTool('calib')),btn('Sposta',()=>setTool('under')),btn('Rimuovi',()=>{S.under=null;UH={};try{localStorage.removeItem('planimetria-under')}catch(e){}commit();panel();draw()}));
 p.insertAdjacentHTML('beforeend',`<div class="hint">Tipo: ${u.kind==='dxf'?'DXF':'immagine / PDF'} · ${u.asset?'sincronizzato su tutti i dispositivi':'salvato solo su questo dispositivo'}${underReady()?'':' · <b>non disponibile qui</b>: reimportalo'}. Dopo l'import usa “Calibra scala” per allinearlo alle misure reali.</div>`)}else p.insertAdjacentHTML('beforeend','<div class="hint">Nessuno sfondo. Importa una planimetria DXF, PDF o immagine, poi calibra la scala.</div>');
 h('Scorciatoie');p.insertAdjacentHTML('beforeend','<div class="hint">V seleziona · W muro · E tramezzo · D porta · N finestra · S stanza · Q quota · T testo · L linea · C calibra<br>R ruota · F inverti lato · M specchia · Canc elimina · Ctrl+D duplica · Spazio+trascina = sposta vista · Shift = ortogonale · Alt = senza snap</div>')}}
 
-/* ---------- import DXF ---------- */
-function parseDXF(txt,unitSel){const L=txt.split(/\r?\n/),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i].trim()),L[i+1].trim()]);
-let sec='',ins=null,blocks={},ents=[],cb=null,cur=null;
-for(let i=0;i<P.length;i++){const[c,v]=P[i];
-if(c===0&&v==='SECTION'){sec=P[i+1]&&P[i+1][1];i++;cur=null;continue}
-if(c===0&&v==='ENDSEC'){sec='';cur=null;continue}
-if(sec==='HEADER'){if(c===9&&v==='$INSUNITS'&&P[i+1])ins=parseInt(P[i+1][1]);continue}
-if(sec!=='ENTITIES'&&sec!=='BLOCKS')continue;
-if(c===0&&v==='BLOCK'){cb={name:'',ents:[]};cur=null;continue}
-if(c===0&&v==='ENDBLK'){if(cb)blocks[cb.name]=cb;cb=null;cur=null;continue}
-if(c===0){cur={t:v,p:[]};(cb?cb.ents:ents).push(cur);continue}
-if(cur)cur.p.push([c,v]);else if(cb&&c===2&&!cb.name)cb.name=v}
-const mul=(A,B)=>({a:A.a*B.a+A.c*B.b,b:A.b*B.a+A.d*B.b,c:A.a*B.c+A.c*B.d,d:A.b*B.c+A.d*B.d,e:A.a*B.e+A.c*B.f+A.e,f:A.b*B.e+A.d*B.f+A.f});
-const prims=[];
-function emitList(list,M,depth){for(let i=0;i<list.length;i++){const e=list[i];const g=c=>{const f=e.p.find(a=>a[0]===c);return f?parseFloat(f[1]):0};const T=(x,y)=>[M.a*x+M.c*y+M.e,M.b*x+M.d*y+M.f];const sc=Math.hypot(M.a,M.b),rot=Math.atan2(M.b,M.a)*180/Math.PI;
-if(e.t==='LINE'){const a=T(g(10),g(20)),b=T(g(11),g(21));prims.push({k:'l',x1:a[0],y1:a[1],x2:b[0],y2:b[1]})}
-else if(e.t==='LWPOLYLINE'){const v=[];let x=null;e.p.forEach(([c,s])=>{if(c===10)x=parseFloat(s);else if(c===20&&x!==null){v.push(T(x,parseFloat(s)));x=null}});const closed=(g(70)&1)===1;for(let k=0;k<v.length-1+(closed?1:0);k++){const a=v[k],b=v[(k+1)%v.length];prims.push({k:'l',x1:a[0],y1:a[1],x2:b[0],y2:b[1]})}}
-else if(e.t==='POLYLINE'){const closed=(g(70)&1)===1,v=[];let j=i+1;while(j<list.length&&list[j].t==='VERTEX'){const f=c=>{const q=list[j].p.find(a=>a[0]===c);return q?parseFloat(q[1]):0};v.push(T(f(10),f(20)));j++}i=j;for(let k=0;k<v.length-1+(closed?1:0);k++){const a=v[k],b=v[(k+1)%v.length];prims.push({k:'l',x1:a[0],y1:a[1],x2:b[0],y2:b[1]})}}
-else if(e.t==='CIRCLE'){const c=T(g(10),g(20));prims.push({k:'c',x:c[0],y:c[1],r:g(40)*sc})}
-else if(e.t==='ARC'){const c=T(g(10),g(20));prims.push({k:'a',x:c[0],y:c[1],r:g(40)*sc,sa:g(50)+rot,ea:g(51)+rot})}
-else if(e.t==='INSERT'&&depth<4){const bn=(e.p.find(a=>a[0]===2)||[0,''])[1],B=blocks[bn];if(!B)continue;const sx=g(41)||1,sy=g(42)||1,r=rad(g(50));const C={a:sx*Math.cos(r),b:sx*Math.sin(r),c:-sy*Math.sin(r),d:sy*Math.cos(r),e:g(10),f:g(20)};emitList(B.ents,mul(M,C),depth+1)}}}
-emitList(ents,{a:1,b:0,c:0,d:1,e:0,f:0},0);
-if(!prims.length)throw new Error('Nessuna entità disegnabile trovata (LINE, POLYLINE, ARC, CIRCLE, INSERT).');
-let minx=1e18,miny=1e18,maxx=-1e18,maxy=-1e18;const ext=(x,y)=>{if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y};
-prims.forEach(p=>{if(p.k==='l'){ext(p.x1,p.y1);ext(p.x2,p.y2)}else{ext(p.x-p.r,p.y-p.r);ext(p.x+p.r,p.y+p.r)}});
-const dim=Math.max(maxx-minx,maxy-miny);let f;const U={1:2.54,2:30.48,4:.1,5:1,6:100};
-if(unitSel==='mm')f=.1;else if(unitSel==='cm')f=1;else if(unitSel==='m')f=100;else if(ins&&U[ins])f=U[ins];else f=dim<100?100:dim<3000?1:.1;
-const out=[],pts=[];const X=x=>(x-minx)*f,Y=y=>(maxy-y)*f;
-for(const p of prims){if(p.k==='l'){out.push({k:'l',x1:X(p.x1),y1:Y(p.y1),x2:X(p.x2),y2:Y(p.y2)});pts.push([X(p.x1),Y(p.y1)],[X(p.x2),Y(p.y2)])}else if(p.k==='c'){out.push({k:'c',x:X(p.x),y:Y(p.y),r:p.r*f});pts.push([X(p.x),Y(p.y)])}else out.push({k:'a',x:X(p.x),y:Y(p.y),r:p.r*f,sa:p.sa,ea:p.ea});if(pts.length>40000)break}
-return{prims:out,pts:pts.slice(0,40000),w:(maxx-minx)*f,h:(maxy-miny)*f,unit:f}}
+/* ---------- import DXF: colori e layer originali, blocchi, quote, testi, retini ---------- */
+/* AutoCAD 2007 e successivi scrivono in UTF-8, le versioni precedenti nel codice pagina di Windows */
+function dxfText(buf){const u=new Uint8Array(buf);if(String.fromCharCode(...u.subarray(0,18))==='AutoCAD Binary DXF')throw new Error('È un DXF binario: in AutoCAD salvalo come DXF ASCII.');
+ const head=new TextDecoder('windows-1252').decode(u.subarray(0,4000)),m=head.match(/\$ACADVER\s+1\s+AC(\d{4})/),old=m&&+m[1]<1021;return new TextDecoder(old?'windows-1252':'utf-8').decode(u)}
+function aciHex(i){const B={1:'#ff0000',2:'#ffff00',3:'#00ff00',4:'#00ffff',5:'#0000ff',6:'#ff00ff',8:'#808080',9:'#c0c0c0'};if(B[i])return B[i];if(i>=250)return i<=251?null:['#5b5b5b','#848484','#adadad',null][i-252];if(i<10||i>249)return null;
+ const h=Math.floor((i-10)/10)*15,v=[1,.65,.5,.3,.15][Math.floor((i%10)/2)],s=i%2?.5:1,f=n=>{const k=(n+h/60)%6;return Math.round(255*v*(1-s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')};return'#'+f(5)+f(3)+f(1)}
+const trueHex=n=>{const h='#'+(n&0xffffff).toString(16).padStart(6,'0');return h==='#000000'||h==='#ffffff'?null:h};
+function cleanDxfText(s,mtext){s=s.replace(/\\U\+([0-9a-fA-F]{4})/g,(m,h)=>String.fromCharCode(parseInt(h,16))).replace(/%%[dD]/g,'°').replace(/%%[cC]/g,'Ø').replace(/%%[pP]/g,'±').replace(/%%[uUoOkK]/g,'');
+ if(mtext)s=s.replace(/\\\\/g,'\u0001').replace(/\\P/g,'\n').replace(/\\~/g,' ').replace(/\\S([^;]*?)[\^#\/]([^;]*);/g,'$1/$2').replace(/\\p[^;]*;/g,'').replace(/\\[ACcFfHQTW][^;\\{}]*;/g,'').replace(/\\[LlOoKkNX]/g,'').replace(/[{}]/g,'').replace(/\u0001/g,'\\');
+ return s}
+function dxfRead(txt){const L=txt.split(/\r\n|\r|\n/),layers={},blocks={},ents=[];let ins=0,sec='',cur=null,blk=null,hdr='';
+ for(let i=0;i+1<L.length;i+=2){const c=parseInt(L[i],10),v=c===1||c===3?L[i+1]:L[i+1].trim();
+  if(c===0&&v==='SECTION'){sec=(L[i+3]||'').trim();i+=2;cur=null;continue}if(c===0&&v==='ENDSEC'){sec='';cur=null;continue}
+  if(sec==='HEADER'){if(c===9)hdr=v;else if(hdr==='$INSUNITS'&&c===70)ins=+v;continue}
+  if(sec==='TABLES'){if(c===0){cur=v==='LAYER'?{n:'',col:7,off:false,tc:null}:null;if(cur)(layers._l||(layers._l=[])).push(cur);continue}if(!cur)continue;if(c===2)cur.n=v;else if(c===62){cur.col=Math.abs(+v);if(+v<0)cur.off=true}else if(c===70){if(+v&1)cur.off=true}else if(c===420)cur.tc=+v;continue}
+  if(sec!=='BLOCKS'&&sec!=='ENTITIES')continue;
+  if(c===0){if(v==='BLOCK'){blk={name:'',base:[0,0],ents:[],hd:true};cur=null;continue}if(v==='ENDBLK'){if(blk)blocks[blk.name]=blk;blk=null;cur=null;continue}
+   if(blk)blk.hd=false;cur={t:v,p:[]};(blk?blk.ents:ents).push(cur);continue}
+  /* DXF 2018: dopo il codice 101 c'è un oggetto incorporato (MTEXT a colonne) con codici che non vanno letti */
+  if(cur&&c===101){cur.end=true;continue}if(cur){if(!cur.end)cur.p.push([c,v])}else if(blk&&blk.hd){if(c===2)blk.name=v;else if(c===10)blk.base[0]=+v;else if(c===20)blk.base[1]=+v}}
+ const LM={};(layers._l||[]).forEach(l=>LM[l.n]=l);return{layers:LM,blocks,ents,ins}}
+/* punti di un arco, di un tratto con "bulge" e di una spline */
+function arcPts(cx,cy,r,a0,sweep){const n=Math.max(2,Math.ceil(Math.abs(sweep)/(Math.PI/36))),o=[];for(let i=0;i<=n;i++){const a=a0+sweep*i/n;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return o}
+function bulgePts(p,q,b){if(!b||Math.abs(b)<1e-6)return[q];const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy);if(d<1e-12)return[q];const th=4*Math.atan(b),r=d/(2*Math.sin(th/2)),m=r*Math.cos(th/2),cx=(p[0]+q[0])/2-dy/d*m,cy=(p[1]+q[1])/2+dx/d*m;return arcPts(cx,cy,Math.abs(r),Math.atan2(p[1]-cy,p[0]-cx),th).slice(1)}
+function vertsToPts(V,closed){if(!V.length)return[];const o=[[V[0][0],V[0][1]]];for(let k=1;k<V.length+(closed?1:0);k++){const a=V[k-1],b=V[k%V.length];o.push(...bulgePts(a,b,a[2]))}return o}
+function splinePts(deg,K,C,W){const n=C.length;if(n<2||K.length<n+deg+1)return C;const o=[],t0=K[deg],t1=K[n],N=Math.min(600,Math.max(24,n*10));
+ for(let s=0;s<=N;s++){const t=s===N?t1-1e-9:t0+(t1-t0)*s/N;let k=deg;while(k<n-1&&t>=K[k+1])k++;const d=[];for(let j=0;j<=deg;j++){const i=j+k-deg,w=W&&W[i]!=null?W[i]:1;d.push([C[i][0]*w,C[i][1]*w,w])}
+  for(let r=1;r<=deg;r++)for(let j=deg;j>=r;j--){const i=j+k-deg,den=K[i+deg-r+1]-K[i],a=den?(t-K[i])/den:0;d[j]=d[j].map((v,q)=>(1-a)*d[j-1][q]+a*v)}o.push([d[deg][0]/d[deg][2],d[deg][1]/d[deg][2]])}return o}
+/* contorni e retino di un HATCH, letti in ordine */
+function hatchData(p){let i=0;const seek=c=>{while(i<p.length&&p[i][0]!==c)i++;return i<p.length?parseFloat(p[i++][1]):0},peek=()=>i<p.length?p[i][0]:-1;
+ const name=(p.find(a=>a[0]===2)||[0,''])[1],solid=+((p.find(a=>a[0]===70)||[0,0])[1])===1,loops=[],lines=[];const np=seek(91);
+ for(let k=0;k<np&&i<p.length;k++){const fl=seek(92),loop=[];
+  if(fl&2){const hb=seek(72),cl=seek(73),n=seek(93),V=[];for(let j=0;j<n;j++){const x=seek(10),y=seek(20);let b=0;if(hb&&peek()===42)b=seek(42);V.push([x,y,b])}loop.push(...vertsToPts(V,true))}
+  else{const n=seek(93);for(let j=0;j<n;j++){const ty=seek(72);let q=[];
+    if(ty===1)q=[[seek(10),seek(20)],[seek(11),seek(21)]];
+    else if(ty===2){const cx=seek(10),cy=seek(20),r=seek(40),a0=rad(seek(50)),a1=rad(seek(51)),ccw=seek(73);let sw=a1-a0;while(sw<=0)sw+=2*Math.PI;q=arcPts(cx,cy,r,ccw?a0:-a0,ccw?sw:-sw)}
+    else if(ty===3){const cx=seek(10),cy=seek(20),mx=seek(11),my=seek(21),ra=seek(40),a0=rad(seek(50)),a1=rad(seek(51)),ccw=seek(73);let sw=a1-a0;while(sw<=0)sw+=2*Math.PI;for(let s=0;s<=36;s++){let t=a0+sw*s/36;if(!ccw)t=-t;q.push([cx+mx*Math.cos(t)-my*ra*Math.sin(t),cy+my*Math.cos(t)+mx*ra*Math.sin(t)])}}
+    else if(ty===4){const dg=seek(94);seek(73);seek(74);const nk=seek(95),nc=seek(96),K=[],C=[];for(let s=0;s<nk;s++)K.push(seek(40));for(let s=0;s<nc;s++){C.push([seek(10),seek(20)]);if(peek()===42)seek(42)}if(peek()===97){const nf=seek(97);for(let s=0;s<nf;s++){seek(11);seek(21)}if(peek()===12){seek(22);seek(23)}}q=splinePts(dg,K,C)}
+    loop.push(...q)}}
+  if(peek()===97){const ns=seek(97);for(let s=0;s<ns;s++)seek(330)}if(loop.length>2)loops.push(loop)}
+ if(!solid){const nl=seek(78);for(let k=0;k<nl&&i<p.length;k++){const a=seek(53),bx=seek(43),by=seek(44),ox=seek(45),oy=seek(46),nd=seek(79),d=[];for(let j=0;j<nd;j++)d.push(seek(49));lines.push({a,bx,by,ox,oy,d})}}
+ return{name,solid,loops,lines}}
+/* linee del retino ritagliate sul contorno (regola pari/dispari) */
+function hatchLines(loops,lines){const out=[];let budget=6000;for(const l of lines){const a=rad(l.a),c=Math.cos(a),s=Math.sin(a),R=p=>[p[0]*c+p[1]*s,-p[0]*s+p[1]*c],B=(x,y)=>[x*c-y*s,x*s+y*c];
+  const P=loops.map(q=>q.map(R)),b=R([l.bx,l.by]),o=R([l.ox,l.oy]),dy=o[1],dx=o[0];if(Math.abs(dy)<1e-9)return null;let y0=1e18,y1=-1e18;P.forEach(q=>q.forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}));
+  let k0=Math.ceil((y0-b[1])/dy),k1=Math.floor((y1-b[1])/dy);if(dy<0){k0=Math.ceil((y1-b[1])/dy);k1=Math.floor((y0-b[1])/dy)}if(k1-k0>budget)return null;
+  for(let k=k0;k<=k1;k++){const y=b[1]+k*dy+1e-9,X=[];P.forEach(q=>{for(let j=0;j<q.length;j++){const u=q[j],v=q[(j+1)%q.length];if((u[1]<=y)!==(v[1]<=y))X.push(u[0]+(y-u[1])/(v[1]-u[1])*(v[0]-u[0]))}});X.sort((m,n)=>m-n);
+   for(let j=0;j+1<X.length;j+=2){const xa=X[j],xb=X[j+1],per=l.d.reduce((t,v)=>t+Math.abs(v),0);
+    if(!per){out.push([B(xa,y),B(xb,y)]);budget--}else{const ph=b[0]+k*dx;let t=ph+Math.floor((xa-ph)/per)*per;if((xb-xa)/per>400)return null;while(t<xb){for(const v of l.d){const len=Math.abs(v);if(v>=0){const u0=Math.max(t,xa),u1=Math.min(t+Math.max(len,per*.02),xb);if(u1>u0){out.push([B(u0,y),B(u1,y)]);budget--}}t+=len}}}
+    if(budget<0)return null}}}return out}
+function dxfParse(txt){const D=dxfRead(txt),shapes=[],names=new Map(),hatches={},skipped={};let paper=false;
+ const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]],T=(M,p)=>[M[0]*p[0]+M[2]*p[1]+M[4],M[1]*p[0]+M[3]*p[1]+M[5]];
+ const layerOfName=n=>{if(!names.has(n))names.set(n,names.size);return names.get(n)};let count=0;
+ function emit(list,M,depth,inh){for(let i=0;i<list.length;i++){const e=list[i],P=e.p;const S1=c=>{const f=P.find(a=>a[0]===c);return f?f[1]:null},g=(c,d)=>{const v=S1(c);return v===null?(d||0):parseFloat(v)},all=c=>P.filter(a=>a[0]===c).map(a=>parseFloat(a[1]));
+  if(e.t==='VERTEX'||e.t==='SEQEND'||g(60)===1)continue;if(!depth&&(g(67)===1)!==paper)continue;if(++count>600000)return;
+  let ln=S1(8)||'0';if(inh&&ln==='0')ln=inh.layer;const LY_=D.layers[ln]||{col:7,tc:null};
+  const ac=S1(62)===null?256:g(62),tc=S1(420);let col=tc!==null?trueHex(+tc):ac===256?(LY_.tc!=null?trueHex(LY_.tc):aciHex(LY_.col)):ac===0?(inh?inh.col:null):aciHex(Math.abs(ac));
+  const ocs=g(230,1)<0,N=ocs?mul(M,[-1,0,0,1,0,0]):M,li=layerOfName(ln);
+  const poly=(pts,m,kind)=>{if(pts.length>1)shapes.push({k:kind||'p',l:li,c:col,pts:pts.map(q=>T(m,q))})};
+  if(e.t==='LINE')poly([[g(10),g(20)],[g(11),g(21)]],M);
+  else if(e.t==='LWPOLYLINE'){const V=[];P.forEach(([c,v])=>{if(c===10)V.push([+v,0,0]);else if(V.length&&c===20)V[V.length-1][1]=+v;else if(V.length&&c===42)V[V.length-1][2]=+v});poly(vertsToPts(V,(g(70)&1)===1),N)}
+  else if(e.t==='POLYLINE'){const fl=g(70),V=[];let j=i+1;while(j<list.length&&list[j].t==='VERTEX'){const q=list[j].p,f=c=>{const r=q.find(a=>a[0]===c);return r?parseFloat(r[1]):0};if(!(f(70)&16))V.push([f(10),f(20),f(42)]);j++}i=j-1;if(!(fl&(16|64)))poly(vertsToPts(V,(fl&1)===1),fl&8?M:N)}
+  else if(e.t==='CIRCLE')poly(arcPts(g(10),g(20),g(40),0,Math.PI*2),N);
+  else if(e.t==='ARC'){const a0=rad(g(50));let sw=rad(g(51))-a0;while(sw<=0)sw+=Math.PI*2;poly(arcPts(g(10),g(20),g(40),a0,sw),N)}
+  else if(e.t==='ELLIPSE'){const cx=g(10),cy=g(20),mx=g(11),my=g(21),ra=g(40)*(ocs?-1:1),a0=g(41),a1=g(42,Math.PI*2);let sw=a1-a0;while(sw<=1e-9)sw+=Math.PI*2;const q=[];for(let s=0;s<=72;s++){const t=a0+sw*s/72;q.push([cx+mx*Math.cos(t)-my*ra*Math.sin(t),cy+my*Math.cos(t)+mx*ra*Math.sin(t)])}poly(q,M)}
+  else if(e.t==='SPLINE'){const xs=all(10),ys=all(20),C=xs.map((x,k)=>[x,ys[k]]),fx=all(11),fy=all(21),W=all(41);poly(C.length>1?splinePts(g(71,3),all(40),C,W.length===C.length?W:null):fx.map((x,k)=>[x,fy[k]]),M)}
+  else if(e.t==='LEADER'){const xs=all(10),ys=all(20);poly(xs.map((x,k)=>[x,ys[k]]),M)}
+  else if(e.t==='MLINE'){const xs=all(11),ys=all(21);poly(xs.map((x,k)=>[x,ys[k]]),M)}
+  else if(e.t==='3DFACE'){const q=[[g(10),g(20)],[g(11),g(21)],[g(12),g(22)],[g(13),g(23)]];poly(q.concat([q[0]]),M)}
+  else if(e.t==='SOLID'||e.t==='TRACE'){shapes.push({k:'f',l:li,c:col,loops:[[[g(10),g(20)],[g(11),g(21)],[g(13),g(23)],[g(12),g(22)]].map(q=>T(N,q))],a:.85})}
+  else if(e.t==='HATCH'){const H=hatchData(P);if(!H.loops.length)continue;const nm=H.solid?'SOLID':H.name||'retino';hatches[nm]=(hatches[nm]||0)+1;const lp=H.loops.map(q=>q.map(r=>T(N,r)));
+   if(H.solid)shapes.push({k:'f',l:li,c:col,loops:lp,a:.55});else{const seg=hatchLines(H.loops,H.lines);if(seg)seg.forEach(q=>poly(q,N,'h'));else shapes.push({k:'f',l:li,c:col,loops:lp,a:.18})}}
+  else if(e.t==='TEXT'||e.t==='MTEXT'||e.t==='ATTRIB'||(e.t==='ATTDEF'&&(g(70)&2))){const mt=e.t==='MTEXT';let s=mt?P.filter(a=>a[0]===3).map(a=>a[1]).join('')+(S1(1)||''):(S1(1)||'');s=cleanDxfText(s,mt);if(!s.trim()||(e.t==='ATTRIB'&&(g(70)&1)))continue;
+   let h=g(40,.2),x=g(10),y=g(20),ax=0,ay=0,an=rad(g(50));const m=mt?M:N;
+   if(mt){if(S1(11)!==null)an=Math.atan2(g(21),g(11));const at=g(71,1)-1;ax=(at%3)/2;ay=1-Math.floor(at/3)/2;const w=g(41);if(w>0){const max=Math.max(4,Math.floor(w/(h*.62)));s=s.split('\n').map(r=>{const o=[];let cur_='';r.split(' ').forEach(wd=>{if(cur_&&(cur_+' '+wd).length>max){o.push(cur_);cur_=wd}else cur_=cur_?cur_+' '+wd:wd});o.push(cur_);return o.join('\n')}).join('\n')}}
+   else{const hh=g(72),vv=g(e.t==='TEXT'?73:74);if((hh||vv)&&S1(11)!==null&&hh!==3&&hh!==5){x=g(11);y=g(21)}ax=hh===1||hh===4?.5:hh===2?1:0;ay=vv===3?1:vv===2||hh===4?.5:0}
+   const o=T(m,[x,y]),du=T(m,[x+Math.cos(an),y+Math.sin(an)]),dv=T(m,[x-Math.sin(an),y+Math.cos(an)]);shapes.push({k:'t',l:li,c:col,x:o[0],y:o[1],h:h*Math.hypot(dv[0]-o[0],dv[1]-o[1]),a:Math.atan2(du[1]-o[1],du[0]-o[0]),ax,ay,s})}
+  else if(e.t==='DIMENSION'&&depth<8){const B=D.blocks[S1(2)];if(B)emit(B.ents,M,depth+1,{layer:ln,col})}
+  else if((e.t==='INSERT'||e.t==='ACAD_TABLE')&&depth<8){const B=D.blocks[S1(2)];if(!B)continue;const sx=g(41,1)||1,sy=g(42,1)||1,r=rad(g(50)),cs=Math.cos(r),sn=Math.sin(r),nc=Math.min(100,Math.max(1,g(70,1))),nr=Math.min(100,Math.max(1,g(71,1)));
+   for(let a=0;a<nc;a++)for(let b=0;b<nr;b++){const ox=a*g(44),oy=b*g(45),C=e.t==='ACAD_TABLE'?[1,0,0,1,0,0]:mul(mul([cs,sn,-sn,cs,g(10)+ox*cs-oy*sn,g(20)+ox*sn+oy*cs],[sx,0,0,sy,0,0]),[1,0,0,1,-B.base[0],-B.base[1]]);emit(B.ents,mul(N,C),depth+1,{layer:ln,col})}}
+  else if(e.t!=='POINT'&&e.t!=='ATTDEF'&&e.t!=='VIEWPORT')skipped[e.t]=(skipped[e.t]||0)+1}}
+ emit(D.ents,[1,0,0,1,0,0],0,null);if(!shapes.length){paper=true;emit(D.ents,[1,0,0,1,0,0],0,null)}
+ if(!shapes.length)throw new Error('Nel file non ho trovato nulla da disegnare.');
+ const layers=[...names.keys()].map(n=>{const l=D.layers[n]||{col:7,tc:null,off:false};return{n,c:l.tc!=null?trueHex(l.tc):aciHex(l.col),off:!!l.off,count:0}});shapes.forEach(s=>layers[s.l].count++);
+ return{shapes,layers,ins:D.ins,hatches,skipped,paper}}
+function shapePts(s){return s.k==='t'?[[s.x,s.y]]:s.k==='f'?s.loops.flat():s.pts}
+/* ingombro in unità del disegno; gli oggetti sperduti lontanissimo dal resto vengono esclusi */
+function dxfExtent(R,hidden){let use=R.shapes.filter(s=>!hidden.has(R.layers[s.l].n));if(!use.length)use=R.shapes;
+ const C=use.map(s=>{const p=shapePts(s);return[p[0][0],p[0][1]]}),q=(a,f)=>a[Math.min(a.length-1,Math.max(0,Math.round(f*(a.length-1))))],xs=C.map(c=>c[0]).sort((a,b)=>a-b),ys=C.map(c=>c[1]).sort((a,b)=>a-b);
+ const w=q(xs,.98)-q(xs,.02),h=q(ys,.98)-q(ys,.02),M=Math.max(w,h,1e-6)*3,lim=[q(xs,.02)-M,q(ys,.02)-M,q(xs,.98)+M,q(ys,.98)+M];
+ let x0=1e300,y0=1e300,x1=-1e300,y1=-1e300,out=0;const far=new Set();use.forEach(s=>{const P=shapePts(s);if(P.some(p=>p[0]<lim[0]||p[0]>lim[2]||p[1]<lim[1]||p[1]>lim[3])){out++;far.add(s);return}for(const p of P){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]}});
+ if(x0>x1){x0=lim[0];y0=lim[1];x1=lim[2];y1=lim[3]}return{x0,y0,x1,y1,far,out}}
+/* unità: quella dichiarata nel file vale solo se dà misure credibili (molti file dichiarano mm ma sono in metri) */
+const UNITN={0.1:'millimetri',1:'centimetri',100:'metri',2.54:'pollici',30.48:'piedi',10:'decimetri'};
+function dxfUnit(R,ext){const dim=Math.max(ext.x1-ext.x0,ext.y1-ext.y0),decl={1:2.54,2:30.48,4:.1,5:1,6:100,14:10}[R.ins]||0;
+ const th=R.shapes.filter(s=>s.k==='t'&&!ext.far.has(s)).map(s=>s.h).sort((a,b)=>a-b),mt=th.length?th[th.length>>1]:0;
+ const ok=f=>{const cm=dim*f;return cm>=150&&cm<=100000&&(!mt||(mt*f>=2.5&&mt*f<=250))};
+ if(decl&&ok(decl))return{f:decl,why:'unità dichiarate nel file'};
+ const cand=[100,1,.1].filter(ok);let f;
+ if(cand.length){const score=f=>mt?Math.abs(Math.log(mt*f/18)):Math.abs(Math.log(dim*f/1500));f=cand.sort((a,b)=>score(a)-score(b))[0]}else f=dim<300?100:dim<3000?1:.1;
+ return{f,why:decl&&decl!==f?'il file dichiara '+UNITN[decl]+', ma le misure risulterebbero impossibili':'ricavate dalle dimensioni del disegno'}}
+/* da unità del disegno a centimetri dell'app, raggruppando per layer e colore */
+function dxfBuild(R,f,ext,opt){const X=x=>Math.round((x-ext.x0)*f*10)/10,Y=y=>Math.round((ext.y1-y)*f*10)/10,G=new Map(),texts=[];
+ const grp=s=>{const k=s.l+'|'+s.c;let g=G.get(k);if(!g){g={l:s.l,c:s.c,s:[],h:[],f:[]};G.set(k,g)}return g},flat=P=>{const o=[];for(const p of P)o.push(X(p[0]),Y(p[1]));return o};
+ for(const s of R.shapes){if(ext.far.has(s))continue;if(s.k==='t'){if(opt.texts)texts.push([s.l,s.c,X(s.x),Y(s.y),Math.round(s.h*f*100)/100,Math.round(-s.a*1000)/1000,s.ax,s.ay,s.s])}
+  else if(s.k==='f'){if(opt.fills)grp(s).f.push([s.a,s.loops.map(flat)])}else if(s.k==='h'){if(opt.fills)grp(s).h.push(flat(s.pts))}else grp(s).s.push(flat(s.pts))}
+ const d={layers:R.layers.map(l=>({n:l.n,c:l.c,off:l.off})),groups:[...G.values()],texts};
+ return{dx:d,w:(ext.x1-ext.x0)*f,h:(ext.y1-ext.y0)*f,unit:f}}
+/* punti di aggancio: estremi e vertici dei layer accesi, senza retini e senza doppioni */
+function dxfSnapPts(dx,hidden){const seen=new Set(),P=[];for(const g of dx.groups){if(hidden.has(dx.layers[g.l].n))continue;for(const s of g.s){const curve=s.length>12,step=curve?s.length-2:2;for(let i=0;i<s.length&&P.length<60000;i+=step){const k=Math.round(s[i]*2)+','+Math.round(s[i+1]*2);if(!seen.has(k)){seen.add(k);P.push([s[i],s[i+1]])}}}}return P}
+/* disegno veloce: un solo tracciato per layer e colore, preparato una volta sola */
+function dxfPaths(dx){if(dx._c)return dx._c;const C=dx.groups.map(g=>{const mk=list=>{if(!list.length)return null;const p=new Path2D();for(const s of list){p.moveTo(s[0],s[1]);for(let i=2;i<s.length;i+=2)p.lineTo(s[i],s[i+1])}return p};
+  const fills=g.f.map(([a,loops])=>{const p=new Path2D();loops.forEach(s=>{p.moveTo(s[0],s[1]);for(let i=2;i<s.length;i+=2)p.lineTo(s[i],s[i+1]);p.closePath()});return[a,p]});return{l:g.l,c:g.c,s:mk(g.s),h:mk(g.h),fills}});Object.defineProperty(dx,'_c',{value:C,enumerable:false,configurable:true});return C}
+/* sui fondi chiari i colori molto luminosi (giallo, ciano) vengono scuriti */
+function inkFor(c,dflt){if(!c)return dflt;const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,bg=parseInt((BG||'#ffffff').slice(1),16),lum=(r,g,b)=>(.299*r+.587*g+.114*b)/255,L=lum(r,g,b),B=lum(bg>>16,bg>>8&255,bg&255);
+ if(B>.6&&L>.5)return`rgb(${r*.6|0},${g*.6|0},${b*.6|0})`;if(B<.35&&L<.25)return`rgb(${(r+255)/2|0},${(g+255)/2|0},${(b+255)/2|0})`;return c}
+function drawDxfUnder(c,dx,px,opt){const hid=opt.hidden,mono=opt.mono,col=x=>mono?opt.ink:inkFor(x,opt.ink),base=c.globalAlpha;c.lineWidth=px;c.lineJoin='round';
+ const C=dxfPaths(dx);for(const g of C){if(hid.has(dx.layers[g.l].n))continue;c.fillStyle=col(g.c);for(const[a,p] of g.fills){c.globalAlpha=base*a;c.fill(p,'evenodd')}}
+ for(const g of C){if(hid.has(dx.layers[g.l].n))continue;c.strokeStyle=col(g.c);if(g.h){c.globalAlpha=base*.7;c.lineWidth=px*.7;c.stroke(g.h);c.lineWidth=px}c.globalAlpha=base;if(g.s)c.stroke(g.s)}
+ c.globalAlpha=base;const z=opt.zoom;for(const t of dx.texts){const[l,tc,x,y,h,a,ax,ay,s]=t;if(h*z<3.2||hid.has(dx.layers[l].n))continue;const rows=s.split('\n'),lh=h*1.5;c.save();c.translate(x,y);c.rotate(a);c.fillStyle=col(tc);c.font='100px system-ui,Arial';c.scale(h*1.36/100,h*1.36/100);c.textAlign=ax===.5?'center':ax===1?'right':'left';c.textBaseline='alphabetic';
+  const u=100/(h*1.36),H=h+(rows.length-1)*lh,first=(ay===1?h:ay===.5?h-H/2:-(rows.length-1)*lh)*u;rows.forEach((r,i)=>c.fillText(r,0,first+i*lh*u));c.restore()}}
+const hiddenSet=u=>new Set((u&&u.hide)||[]);
+/* finestra di importazione: anteprima, unità, layer */
+function openDxfPreview(R,fileName){let fsel='auto',autoU=null,texts=true,fills=true,hidden=new Set(R.layers.filter(l=>l.off||!l.count||l.n.toLowerCase()==='defpoints').map(l=>l.n)),built=null,ext=null;
+ const hl=Object.entries(R.hatches).map(([n,c])=>n+' × '+c).join(', ');
+ modal(`<h3>Importa DXF</h3><div class="hint">${esc(fileName)}</div><div class="dxfwrap"><div class="dxfprev"><canvas id="dxc"></canvas><div class="hint" id="dxsize"></div></div><div class="dxfopt">
+ <div class="row"><label>Unità del disegno</label><select id="dxu"><option value="auto">Automatica</option><option value="100">metri</option><option value="1">centimetri</option><option value="0.1">millimetri</option></select></div><div class="hint" id="dxwhy"></div>
+ <label class="dxchk"><input type="checkbox" id="dxt" checked> Testi e misure scritte</label><label class="dxchk"><input type="checkbox" id="dxf_" checked> Riempimenti e retini</label>
+ <div class="dxfhead"><b>Layer</b><span><button id="dxall">Tutti</button><button id="dxnone">Nessuno</button></span></div><div id="dxl"></div></div></div>
+ <div class="hint">${hl?'Retini nel file: '+esc(hl)+'. ':''}${Object.keys(R.skipped).length?'Non importati: '+esc(Object.entries(R.skipped).map(([n,c])=>n+' × '+c).join(', '))+'. ':''}${R.paper?'Il modello è vuoto: mostro lo spazio carta. ':''}</div>
+ <div class="btns"><button class="pri" id="dxok">Importa</button><button id="dxno">Annulla</button></div>`,b=>{b.classList.add('wide');const q=s=>b.querySelector(s);
+ const redraw=(recompute)=>{if(recompute){ext=dxfExtent(R,hidden);autoU=dxfUnit(R,ext);const f=fsel==='auto'?autoU.f:+fsel;built=dxfBuild(R,f,ext,{texts,fills});
+   q('#dxu').options[0].textContent='Automatica: '+UNITN[autoU.f];q('#dxwhy').textContent=fsel==='auto'?autoU.why[0].toUpperCase()+autoU.why.slice(1)+'.':'Unità scelta a mano.';
+   const m=v=>(v/100).toLocaleString('it-IT',{maximumFractionDigits:2});q('#dxsize').innerHTML=`Ingombro: <b>${m(built.w)} × ${m(built.h)} m</b>${ext.out?` · ${ext.out} oggetti lontanissimi esclusi`:''}`}
+  const c=q('#dxc'),W=c.clientWidth||420,H=c.clientHeight||300,d=devicePixelRatio||1;c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);x.fillStyle=BG;x.fillRect(0,0,W,H);const k=Math.min((W-12)/(built.w||1),(H-12)/(built.h||1));x.translate((W-built.w*k)/2,(H-built.h*k)/2);x.scale(k,k);drawDxfUnder(x,built.dx,1/k,{hidden,ink:TH.ink,zoom:k})};
+ const list=()=>{const box=q('#dxl');box.innerHTML='';R.layers.map((l,i)=>l).filter(l=>l.count).sort((a,b)=>a.n.localeCompare(b.n,'it',{numeric:true})).forEach(l=>{const lb=document.createElement('label');lb.className='dxchk';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!hidden.has(l.n);cb.onchange=()=>{cb.checked?hidden.delete(l.n):hidden.add(l.n);redraw(true)};const sw=document.createElement('i');sw.style.background=inkFor(l.c,TH.ink);const t=document.createElement('span');t.textContent=l.n+(l.off?' (spento nel file)':'');const n=document.createElement('small');n.textContent=l.count;lb.append(cb,sw,t,n);box.appendChild(lb)})};
+ q('#dxu').onchange=e=>{fsel=e.target.value;redraw(true)};q('#dxt').onchange=e=>{texts=e.target.checked;redraw(true)};q('#dxf_').onchange=e=>{fills=e.target.checked;redraw(true)};
+ q('#dxall').onclick=()=>{hidden=new Set();list();redraw(true)};q('#dxnone').onclick=()=>{hidden=new Set(R.layers.map(l=>l.n));list();redraw(true)};q('#dxno').onclick=closeModal;
+ q('#dxok').onclick=async()=>{if(R.layers.every(l=>!l.count||hidden.has(l.n))){toast('Accendi almeno un layer');return}const r=built;closeModal();hideHome();await setUnderDxf(r,[...hidden]);toast(`DXF importato: ${(r.w/100).toFixed(2)} × ${(r.h/100).toFixed(2)} m`)};
+ list();redraw(true)})}
+const DWG_HELP='<b>PlanMaker legge i DXF, non i DWG.</b> In AutoCAD apri il disegno, scrivi il comando <b>DXFOUT</b> (oppure <i>Salva con nome → DXF</i>), salva e poi importa qui il file .dxf. Con la stessa copia in DXF non perdi layer, colori, blocchi, quote, testi e retini.';
+async function readDxfFile(file){toast('Leggo il disegno…');await new Promise(r=>setTimeout(r,30));const R=dxfParse(dxfText(await file.arrayBuffer()));$('#toast').style.display='none';openDxfPreview(R,file.name)}
+/* si può anche trascinare il file direttamente sulla finestra */
+addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();const n=f.name.toLowerCase();if(n.endsWith('.dxf'))readDxfFile(f).catch(err=>toast('DXF non leggibile: '+err.message));else if(n.endsWith('.dwg'))modal(`<h3>File DWG</h3><div class="hint">${DWG_HELP}</div><div class="btns"><button class="pri" id="dwx">Ho capito</button></div>`,b=>{b.querySelector('#dwx').onclick=closeModal});else toast('Per immagini e PDF usa il pulsante Importa')});
 
 /* ---------- import PDF / immagini ---------- */
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Impossibile caricare '+src));document.head.appendChild(s)})}
@@ -1121,16 +1244,15 @@ function dataURLtoBlob(u){const[h,b]=u.split(',');const bin=atob(b),a=new Uint8A
 async function uploadUnder(blob,type){if(!ASSETS)return;try{const r=await ASSETS.upload(blob,{type});S.under.asset=r.id;UH.asset=r.id}catch(e){toast('Sfondo salvato solo su questo dispositivo ('+((e&&e.code)||'errore')+')')}}
 const lid=()=>Math.random().toString(36).slice(2,10);
 async function setUnderImg(d){const L=lid();UH={kind:'img',src:d.src,w:d.w,h:d.h,lid:L};UH.img=new Image();UH.img.onload=draw;UH.img.src=d.src;S.under={kind:'img',x:0,y:0,s:d.s,op:.6,vis:true,w:d.w,h:d.h,lid:L};await uploadUnder(dataURLtoBlob(d.src),'image/jpeg');persistUnder();commit();panel();fitAll()}
-async function setUnderDxf(r){const L=lid();UH={kind:'dxf',prims:r.prims,pts:r.pts,w:r.w,h:r.h,lid:L};S.under={kind:'dxf',x:0,y:0,s:1,op:.9,vis:true,w:r.w,h:r.h,lid:L};await uploadUnder(new Blob([JSON.stringify({prims:r.prims,pts:r.pts,w:r.w,h:r.h})]),'application/json');persistUnder();commit();panel();fitAll()}
+async function setUnderDxf(r,hide){const L=lid(),pts=dxfSnapPts(r.dx,new Set(hide||[]));UH={kind:'dxf',dx:r.dx,pts,w:r.w,h:r.h,lid:L};S.under={kind:'dxf',x:0,y:0,s:1,op:.9,vis:true,w:r.w,h:r.h,lid:L,hide:hide||[]};await uploadUnder(new Blob([JSON.stringify({dx:r.dx,pts,w:r.w,h:r.h})]),'application/json');persistUnder();commit();panel();fitAll()}
 function openImport(){modal(`<h3>Importa sfondo</h3>
-<div class="hint">DXF (ASCII), PDF o immagine (PNG/JPG). Poi calibra la scala cliccando due punti di cui conosci la distanza.<br><b>DWG</b>: va prima salvato come DXF (scegli il file per le istruzioni).</div>
-<div class="row"><label>Unità DXF</label><select id="iu"><option value="auto">Automatica</option><option value="mm">millimetri</option><option value="cm">centimetri</option><option value="m">metri</option></select></div>
+<div class="hint"><b>DXF</b> (con anteprima, layer e unità), PDF o immagine (PNG/JPG). Puoi anche trascinare il file DXF sulla finestra.<br><b>DWG</b>: va prima salvato come DXF (comando DXFOUT).</div>
 <div class="row"><label>PDF: pagina</label><input type="number" id="ip" value="1" min="1"></div>
 <div class="row"><label>PDF: scala 1:</label><input type="number" id="is" placeholder="es. 100 (vuoto = calibra poi)"></div>
 <div class="row"><label>File</label><input type="file" id="if" accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg,.webp,.gif"></div>
 <div class="hint" id="ist"></div><div class="btns"><button id="ic">Chiudi</button></div>`,b=>{b.querySelector('#ic').onclick=closeModal;b.querySelector('#if').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=b.querySelector('#ist');st.textContent='Importo…';try{const nm=f.name.toLowerCase();
-if(nm.endsWith('.dwg')){st.innerHTML=DWG_MSG;return}
-if(nm.endsWith('.dxf')){const r=parseDXF(await f.text(),b.querySelector('#iu').value);await setUnderDxf(r);toast(`DXF importato: ${(r.w/100).toFixed(1)} × ${(r.h/100).toFixed(1)} m`)}
+if(nm.endsWith('.dwg')){st.innerHTML=DWG_HELP;return}
+if(nm.endsWith('.dxf')){await readDxfFile(f);return}
 else if(nm.endsWith('.pdf')){const d=await importPDF(f,parseInt(b.querySelector('#ip').value),parseFloat(b.querySelector('#is').value));await setUnderImg(d);toast(`PDF pagina ${d.page}/${d.pages} importato`)}
 else{const src=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(f)});const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=src});
 const c=document.createElement('canvas');const k=Math.min(1,3000/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);await setUnderImg({src:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height,s:1500/c.width});toast('Immagine importata')}
@@ -1349,7 +1471,7 @@ out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(n=>String(n).padS
 const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return{bytes:u,scale:sc,paper}}
 
 /* ---------- finestra Esporta ---------- */
-const DWG_MSG='<b>Il formato DWG è chiuso</b> e non si può leggere né scrivere in modo affidabile dentro una pagina web. Per usarlo:<br>• <b>Importare un DWG</b>: aprilo in AutoCAD (o nel convertitore gratuito <i>ODA File Converter</i>) e salvalo come <b>DXF</b>, poi importa il DXF qui.<br>• <b>Esportare in DWG</b>: esporta il <b>DXF</b> da qui, aprilo in AutoCAD e fai <i>Salva con nome → DWG</i>. Layer, spessori dei muri e unità (cm) vengono mantenuti.';
+const DWG_MSG='<b>Il formato DWG è chiuso</b> e non si può leggere né scrivere in modo affidabile dentro una pagina web. Per usarlo:<br>• <b>Importare un DWG</b>: in AutoCAD usa il comando <b>DXFOUT</b> (o il convertitore gratuito <i>ODA File Converter</i>), poi importa il DXF qui.<br>• <b>Esportare in DWG</b>: esporta il <b>DXF</b> da qui, aprilo in AutoCAD e fai <i>Salva con nome → DWG</i>. Layer, spessori dei muri e unità (cm) vengono mantenuti.';
 function openExport(){const hidden=LAYERS.filter(([k])=>!L(k).v).map(x=>x[1]);
 modal(`<h3>Esporta</h3>${hidden.length?`<div class="hint">Layer spenti, non esportati: ${esc(hidden.join(', '))}</div>`:''}
 <div class="expsec"><h4>PDF vettoriale in scala</h4><div class="row"><label>Foglio</label><select id="xp"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option></select></div>
