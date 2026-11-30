@@ -165,12 +165,23 @@ body.dark #lpop,body.dark #pop,body.dark #obar{border-color:#1e3a5f}
 .swatches button.on{box-shadow:0 0 0 2px var(--acc)}
 .swatches input[type=color]{width:30px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}
 .expsec{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}.expsec h4{margin:0 0 6px}
+#home{position:fixed;inset:0;z-index:9;background:#0369a1;display:flex;align-items:center;padding:24px;touch-action:manipulation}#home[hidden]{display:none}
+#homeCv{position:absolute;inset:0;width:100%;height:100%}
+#homeCard{position:relative;width:352px;max-height:100%;overflow:auto;background:rgba(3,65,105,.82);border:1px solid rgba(255,255,255,.35);border-radius:18px;padding:22px;color:#fff;box-shadow:0 20px 50px rgba(0,20,40,.35);backdrop-filter:blur(6px)}
+#homeCard .hhead{display:flex;align-items:center;gap:12px;margin-bottom:16px}#homeCard img{width:56px;height:56px;border-radius:13px;border:1px solid rgba(255,255,255,.4)}#homeCard h1{margin:0;font-size:26px}#homeCard p{margin:2px 0 0;font-size:13px;color:#cdeafd}
+#homeCard button{display:block;width:100%;text-align:left;margin-top:10px;padding:12px 16px;min-height:58px;border-radius:12px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}#homeCard button[hidden]{display:none}
+#homeCard button b{display:block;font-size:16px}#homeCard button small{display:block;font-size:12px;color:#cdeafd;margin-top:2px}#homeCard button:hover{background:rgba(255,255,255,.18)}
+#homeCard button.pri{background:#fff;color:#075985;border-color:#fff}#homeCard button.pri small{color:#0369a1}
+.tplg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0}.tpl{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}.tpl canvas{border-radius:8px}.tpl small{color:var(--mute)}
+@media(max-width:819px){#home{align-items:flex-end;justify-content:center;padding:12px}#homeCard{width:100%;max-width:440px;max-height:66%;padding:16px}#homeCard button{min-height:50px;padding:9px 14px}}
+@media(max-height:560px){#homeCard{padding:12px 16px}#homeCard button{min-height:42px;padding:6px 14px;margin-top:6px}#homeCard button small{display:none}#homeCard .hhead{margin-bottom:6px}}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
  <div class="hrow">
+  <button id="bHome" title="Schermata iniziale">⌂</button>
   <button id="bProj" title="Progetti"><span id="sync" class="dot local"></span><span id="projName">Progetto 1</span> ▾</button>
   <button id="bLayout" title="Impaginazione: foglio, scala, nord, cartiglio, PDF">▤ Layout</button>
   <button id="bNew">Nuovo</button>
@@ -213,6 +224,13 @@ body.dark #lpop,body.dark #pop,body.dark #obar{border-color:#1e3a5f}
 <aside id="right"><div id="props"></div></aside>
 <footer><span id="stPos">x 0 · y 0 cm</span><span id="stZoom"></span><span id="stHelp"></span><span class="tb"><button id="fFine">Fine disegno</button><button id="fRot">Ruota</button><button id="fDel">Elimina</button></span></footer>
 </div>
+<div id="home" hidden><canvas id="homeCv" aria-hidden="true"></canvas><div id="homeCard">
+ <div class="hhead"><img src="icons/icon-192.png" alt=""><div><h1>PlanMaker</h1><p>Disegna, arreda, dai forma ai tuoi spazi</p></div></div>
+ <button id="hCont" class="pri" hidden><b>Continua</b><small id="hContName"></small></button>
+ <button id="hNew"><b>＋ Nuovo progetto</b><small>Parti da un foglio vuoto</small></button>
+ <button id="hLoad"><b>⇧ Carica progetto</b><small>Un progetto salvato o un file .json</small></button>
+ <button id="hTpl"><b>▦ Modelli</b><small>Stanza, monolocale, bilocale, trilocale</small></button>
+</div></div>
 <div id="modal"><div class="box" id="mbox"></div></div>
 <div id="toast"></div>
 <div id="pop"></div>
@@ -1060,7 +1078,7 @@ for(let k=0;k<2&&!ok;k++){try{await col().doc(CUR).set(b);ok=true;seen=data}catc
 if(ok)setSync('ok','Sincronizzato su tutti i dispositivi');saving=false;if(again){again=false;flush()}}
 function applyRemote(p){seen=p.data;CURNAME=p.name||CURNAME;try{applyData(JSON.parse(p.data))}catch(e){return}setSelIds(selIds());states.length=si+1;states.push(snap());si=states.length-1;persistLocal();panel();draw();setSync('ok','Aggiornato da un altro dispositivo');toast('Aggiornato da un altro dispositivo')}
 function openProject(p){CUR=p.id;CURNAME=p.name||'Progetto';seen=p.data;try{applyData(JSON.parse(p.data))}catch(e){applyData({})}states=[snap()];si=0;sel=null;msel=[];draft=null;persistLocal();panel();fitAll();setSync('ok','Sincronizzato su tutti i dispositivi')}
-function startProject(name,data){CUR=newId();CURNAME=name;applyData(data||{});states=[snap()];si=0;sel=null;msel=[];draft=null;seen=null;persistLocal();panel();fitAll();if(DB&&ready)flush();else setSync('local','Salvato solo su questo dispositivo')}
+function startProject(name,data){if(!(DB&&ready)&&!archiveCur()){toast('Spazio esaurito: esporta prima il progetto aperto in JSON');return false}CUR=newId();CURNAME=name;applyData(data||{});states=[snap()];si=0;sel=null;msel=[];draft=null;seen=null;persistLocal();panel();fitAll();if(DB&&ready)flush();else setSync('local','Salvato solo su questo dispositivo');return true}
 function onProjects(s){const ml=s.docs.find(d=>d.id==='mylib');if(ml){try{const arr=JSON.parse((ml.data()||{}).data||'[]');if(JSON.stringify(arr)!==JSON.stringify(MYLIB)){MYLIB=arr;try{localStorage.setItem('planimetria-mylib',ml.data().data)}catch(e){}buildLib()}}catch(e){}}
 PROJ=s.docs.filter(d=>d.id!=='mylib').map(d=>{const o=d.data()||{};return{id:d.id,name:String(o.name||'Senza nome'),updatedAt:+o.updatedAt||0,by:o.by,data:typeof o.data==='string'?o.data:'{}'}}).sort((a,b)=>b.updatedAt-a.updatedAt);
 if(!ready){if(s.metadata.fromCache)return;ready=true;clearTimeout(onProjects.t);if(!ml&&MYLIB.length)saveMyLib();firstLoad();return}
@@ -1080,10 +1098,10 @@ DB=db;UID=id;try{ASSETS=await claude.use('assets')}catch(e){ASSETS=null}
 setSync('pending','Connessione…');onProjects.t=setTimeout(()=>{if(!ready)setSync('err','Archivio online non raggiungibile: lavori su questo dispositivo')},10000);
 col().onSnapshot(onProjects,e=>{clearTimeout(onProjects.t);setSync('err','Sincronizzazione interrotta ('+((e&&e.code)||'errore')+'): ricarica la pagina')})}
 async function dl(name,data){if(!DLS){try{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const x=document.createElement('a');x.href=u;x.download=name;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast('Download non disponibile qui: usa Copia')}return}try{await DLS.save({filename:name,data})}catch(e){const c=e&&e.code;if(c!=='declined')toast(c==='host_unavailable'?'Questa app non può salvare file: apri la pagina dal browser':'Download non riuscito ('+(c||'errore')+')')}}
-function newProjectAsk(){askText('Nome del nuovo progetto','Progetto '+(PROJ.length+1),v=>{if(!v)return;if(saving||saveT)flush();startProject(v,{});toast('Creato “'+v+'”')})}
+function newProjectAsk(){askText('Nome del nuovo progetto','Progetto '+(PROJ.length+1),v=>{if(!v)return;if(saving||saveT)flush();if(startProject(v,{}))toast('Creato “'+v+'”')})}
 function openProjects(){const rows=(DB&&ready?PROJ:[]).map(p=>`<div class="prow ${p.id===CUR?'cur':''}" data-id="${esc(p.id)}"><span class="nm">${esc(p.name)}<small>${new Date(p.updatedAt).toLocaleString('it-IT',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</small></span>${p.id===CUR?'<small>aperto</small>':'<button data-a="open">Apri</button>'}<button data-a="ren">Rinomina</button><button data-a="del">Elimina</button></div>`).join('');
 const info=DB&&ready?'I progetti sono salvati sul tuo account: apri questa stessa pagina sul tablet (o su un altro dispositivo con lo stesso account) e le modifiche compaiono in pochi secondi.':'<b>Sincronizzazione non attiva</b>: il progetto è salvato solo su questo dispositivo. Si attiva aprendo la pagina da claude.ai (o dall\'app Claude) con il tuo account.';
-modal(`<h3>Progetti</h3><div class="hint">${info}</div><div class="plist">${rows||(DB&&ready?'':`<div class="prow cur"><span class="nm">${esc(CURNAME)}</span><button data-a="ren">Rinomina</button></div>`)}</div><div class="btns"><button class="pri" id="pn">Nuovo progetto</button><button id="pc">Chiudi</button></div>`,b=>{b.dataset.k='proj';
+modal(`<h3>Progetti</h3><div class="hint">${info}</div><div class="plist">${rows||(DB&&ready?'':`<div class="prow cur"><span class="nm">${esc(CURNAME)}</span><button data-a="ren">Rinomina</button></div>`)}</div><div class="btns"><button class="pri" id="pn">Nuovo progetto</button>${DB&&ready?'':'<button id="po">Apri un altro progetto</button>'}<button id="pc">Chiudi</button></div>`,b=>{b.dataset.k='proj';{const po=b.querySelector('#po');if(po)po.onclick=openLoad}
 b.querySelector('#pc').onclick=closeModal;b.querySelector('#pn').onclick=()=>{closeModal();newProjectAsk()};
 b.querySelectorAll('.prow button').forEach(btn=>btn.onclick=()=>{const row=btn.closest('.prow'),id=row.dataset.id||CUR,p=PROJ.find(x=>x.id===id),a=btn.dataset.a;
 if(a==='open'&&p){if(saveT||saving)flush();closeModal();openProject(p)}
@@ -1740,6 +1758,8 @@ modal(`<h3>⚙ Impostazioni</h3>
 <div class="srow"><label>Tastierino numerico</label>${seg('kp',[['auto','Auto'],['on','Sempre'],['off','Mai']],SET.kp)}</div>
 <div class="hint">“Auto”: compare solo sugli schermi touch, mentre disegni un muro.</div>
 <div class="srow"><label>Ignora la mano con la penna</label>${onoff('palm',SET.palm)}</div></div>
+<div class="setsec"><h4>Avvio</h4>
+<div class="srow"><label>Mostra la schermata iniziale</label>${onoff('home',SET.home!==false)}</div></div>
 <div class="setsec"><h4>Stile</h4>
 <div class="srow"><label>Stile</label>${seg('theme',Object.keys(STY).map(k=>[k,STY[k].n]),STYLE)}</div>
 <div class="srow"><label>Sfondo del disegno</label>${seg('pat',[['grid','Griglia'],['dots','Puntini'],['quad','Quadroni'],['none','Vuoto']],SET.pat||'grid')}</div>
@@ -1747,7 +1767,7 @@ modal(`<h3>⚙ Impostazioni</h3>
 ${[['bg','Colore dello sfondo',TH.bg],['grid','Colore di griglia e puntini',TH.gA2],['wall','Colore dei muri',TH.wall],['part','Colore dei tramezzi',TH.part],['acc','Colore di selezione e pulsanti',getComputedStyle(document.body).getPropertyValue('--acc').trim()||TH.sel],['ico','Colore delle icone',TH.thumb]].map(([k,t,cur])=>`<div class="srow"><label>${t}</label><span><input type="color" class="cc" data-c="${k}" value="${/^#[0-9a-f]{6}$/i.test(cur)?cur:'#888888'}"> <button class="cr" data-c="${k}" title="Torna al colore dello stile">↺</button></span></div>`).join('')}</div>
 <div class="btns"><button id="sReset">Ripristina</button><button class="pri" id="sClose">Chiudi</button></div>`,b=>{
  b.dataset.k='set';b.scrollTop=st;
- const H={unit:v=>{SET.unit=v;saveSet();LB.key='';gridUI();panel();obar();draw()},ortho:v=>setOrtho(v==='1'),snap:v=>setSnap(v==='1'),grid:v=>{S.gridOn=v==='1';gridUI();commit();draw()},quote:v=>{quoteOn=v==='1';$('#bQuote').classList.toggle('on',quoteOn);draw()},align:v=>{WALIGN=v;try{localStorage.setItem('planimetria-align',v)}catch(e){}LB.key='';draw()},sens:v=>{SET.sens=+v;saveSet()},kp:v=>{SET.kp=v;saveSet();LB.key='';draw()},palm:v=>{SET.palm=v==='1';saveSet()},apdim:v=>{SET.apDim=v==='1';saveSet();draw()},partsnap:v=>{SET.partSnap=v;saveSet()},theme:v=>{SET.cust={};saveSet();setTheme(v)},pat:v=>{SET.pat=v;saveSet();draw()}};
+ const H={unit:v=>{SET.unit=v;saveSet();LB.key='';gridUI();panel();obar();draw()},ortho:v=>setOrtho(v==='1'),snap:v=>setSnap(v==='1'),grid:v=>{S.gridOn=v==='1';gridUI();commit();draw()},quote:v=>{quoteOn=v==='1';$('#bQuote').classList.toggle('on',quoteOn);draw()},align:v=>{WALIGN=v;try{localStorage.setItem('planimetria-align',v)}catch(e){}LB.key='';draw()},sens:v=>{SET.sens=+v;saveSet()},kp:v=>{SET.kp=v;saveSet();LB.key='';draw()},palm:v=>{SET.palm=v==='1';saveSet()},apdim:v=>{SET.apDim=v==='1';saveSet();draw()},home:v=>{SET.home=v==='1';saveSet()},partsnap:v=>{SET.partSnap=v;saveSet()},theme:v=>{SET.cust={};saveSet();setTheme(v)},pat:v=>{SET.pat=v;saveSet();draw()}};
  const recol=()=>{saveSet();applyStyle();if(typeof buildLib==='function'&&$('#lib').children.length)buildLib();obar();draw()};
  b.querySelectorAll('.cc').forEach(i=>i.oninput=()=>{SET.cust=SET.cust||{};SET.cust[i.dataset.c]=i.value;recol()});
  b.querySelectorAll('.cr').forEach(x=>x.onclick=()=>{if(SET.cust)delete SET.cust[x.dataset.c];recol();openSettings()});
@@ -1831,7 +1851,100 @@ $('#fRot').onclick=()=>{if(tool==='place'&&ghostBlock){ghostBlock.rot=(ghostBloc
 if(innerWidth<1000)$('#app').classList.add('noR');
 $('#search').oninput=buildLib;
 addEventListener('resize',resize);
+/* ---------- schermata iniziale: nuovo, carica, modelli; sfondo con una pianta che si disegna ---------- */
+/* archivio locale: prima di passare a un altro progetto quello aperto viene conservato qui */
+const archList=()=>{try{const a=JSON.parse(localStorage.getItem('planimetria-archive')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const archSave=a=>{try{localStorage.setItem('planimetria-archive',JSON.stringify(a));return true}catch(e){return false}};
+const hasWork=()=>!!(S.items.length||S.under);
+function archiveCur(){if(DB&&ready){if(saveT||saving)flush();return true}if(!hasWork())return true;if(!CUR)CUR=newId();
+ return archSave([{id:CUR,name:CURNAME,at:Date.now(),data:snap()}].concat(archList().filter(p=>p.id!==CUR)))}
+function openArchived(id){const e=archList().find(p=>p.id===id);if(!e)return false;if(!archiveCur()){toast('Spazio esaurito: esporta prima il progetto aperto in JSON');return false}
+ try{const o=JSON.parse(e.data);CUR=e.id;CURNAME=e.name;seen=null;applyData(o)}catch(er){toast('Progetto non leggibile');return false}
+ states=[snap()];si=0;sel=null;msel=[];draft=null;persistLocal();setTool('select');panel();fitAll();setSync('local','Salvato su questo dispositivo');return true}
+function loadFile(file){const r=new FileReader();r.onload=()=>{let o;try{o=JSON.parse(r.result);if(!o||!Array.isArray(o.items))throw 0}catch(e){toast('Il file non è un progetto PlanMaker (.json)');return}
+ if(startProject(file.name.replace(/\.json$/i,''),o)){closeModal();hideHome();toast('Progetto caricato')}};r.onerror=()=>toast('Lettura del file non riuscita');r.readAsText(file)}
+const when=t=>new Date(t).toLocaleString('it-IT',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+function openLoad(){const cloud=!!(DB&&ready);const list=cloud?[]:archList().filter(p=>p.id!==CUR);
+ const rows=(hasWork()?`<div class="prow cur"><span class="nm">${esc(CURNAME)}<small>ultimo lavoro</small></span><button data-a="cur">Apri</button></div>`:'')+list.map(p=>`<div class="prow" data-id="${esc(p.id)}"><span class="nm">${esc(p.name)}<small>${when(p.at)}</small></span><button data-a="open">Apri</button><button data-a="del">Elimina</button></div>`).join('');
+ modal(`<h3>Carica progetto</h3><div class="plist">${rows||'<div class="hint">Nessun progetto salvato su questo dispositivo.</div>'}</div><div class="btns"><button class="pri" id="lf">Apri un file .json</button>${cloud?'<button id="lc">Progetti sincronizzati</button>':''}<button id="lx">Chiudi</button></div><input type="file" id="lin" accept=".json,application/json" hidden>`,b=>{
+ b.querySelector('#lx').onclick=closeModal;const fi=b.querySelector('#lin');b.querySelector('#lf').onclick=()=>fi.click();fi.onchange=()=>{if(fi.files[0])loadFile(fi.files[0])};
+ const lc=b.querySelector('#lc');if(lc)lc.onclick=()=>{closeModal();hideHome();openProjects()};
+ b.querySelectorAll('.prow button').forEach(x=>x.onclick=()=>{const id=x.closest('.prow').dataset.id,a=x.dataset.a;
+  if(a==='cur'){closeModal();hideHome()}else if(a==='open'){if(openArchived(id)){closeModal();hideHome()}}
+  else if(a==='del'){const e=archList().find(p=>p.id===id);if(!e)return;modal(`<h3>Eliminare “${esc(e.name)}”?</h3><div class="hint">Il progetto verrà cancellato da questo dispositivo e non si può recuperare.</div><div class="btns"><button class="pri" id="dk">Elimina definitivamente</button><button id="dn">Annulla</button></div>`,c=>{c.querySelector('#dn').onclick=openLoad;c.querySelector('#dk').onclick=()=>{archSave(archList().filter(p=>p.id!==id));openLoad()}})}})})}
+/* modelli: piante pronte (misure in cm, muri sulla mezzeria) */
+function buildTpl(T){const items=[];let id=1;
+ const wall=(pts,th,part)=>{const o={id:id++,t:'wall',pts:pts.map(p=>p.slice()),th,al:'c'};if(part)o.k='part';items.push(o)};
+ wall([[0,0],[T.W,0],[T.W,T.H],[0,T.H],[0,0]],30);(T.part||[]).forEach(p=>wall(p,10,true));
+ const blk=(bid,x,y,rot,w,h,p)=>{const d=LIBMAP[bid];if(!d)return;items.push({id:id++,t:'block',bid,x,y,w:w||d.w,h:h||d.h,rot:rot||0,mir:false,fl:false,p:Object.assign(JSON.parse(JSON.stringify(d.p||{})),p||{}),name:d.n})};
+ (T.ap||[]).forEach(a=>blk(a[0],a[1],a[2],a[3],a[4],(a[5]||30)+2));(T.fur||[]).forEach(a=>blk(a[0],a[1],a[2],a[3],a[4],a[5],a[6]));
+ return{items,nid:id,wallTh:30,partTh:10,grid:10}}
+const TPLS=[
+{n:'Stanza vuota',d:'4,00 × 3,50 m',W:430,H:380,rooms:[[215,190,'Stanza']]},
+{n:'Monolocale',d:'circa 24 m²',W:600,H:450,part:[[[390,0],[390,200],[600,200]]],
+ ap:[['doorI',120,450,180,90],['door',470,200,180,70,10],['win',200,0,0,120],['win',0,230,270,140]],
+ fur:[['letto',115,100,270],['cucina',340,405,180,240,60],['sedia',320,190,0],['tavolo',320,255,0,80,80,{s:0}],['divano',537,290,90,160,95,{n:2}],['doccia',540,60,0,80,80],['wc',556,140,90],['lavabo',440,38,0]],
+ rooms:[[250,200,'Monolocale'],[480,110,'Bagno']]},
+{n:'Bilocale',d:'circa 50 m²',W:900,H:600,part:[[[500,0],[500,600]],[[500,380],[900,380]]],
+ ap:[['doorI',100,600,180,90],['door',500,300,270,80,10],['door',500,480,270,70,10],['win',0,200,270,140],['win',330,600,180,140],['win',900,190,90,140],['win',760,600,180,80]],
+ fur:[['cucina',330,45,0],['tavolo',300,200,0,140,80,{s:4}],['tavolino',320,400,0],['divano',320,500,180],['letto',700,115,0],['comodino',595,35,0],['comodino',805,35,0],['armadio',760,345,180],['lavabo',640,408,0],['wc',600,556,180],['bidet',665,557,180],['vasca',795,547,180],['lavatrice',852,415,0]],
+ rooms:[[150,350,'Soggiorno – cucina'],[620,250,'Camera'],[720,470,'Bagno']]},
+{n:'Trilocale',d:'circa 80 m²',W:1100,H:800,part:[[[600,0],[600,800]],[[600,350],[1100,350]],[[600,530],[1100,530]]],
+ ap:[['doorI',450,800,180,90],['door',600,250,270,80,10],['door',600,440,270,70,10],['door',600,630,270,80,10],['win',0,200,270,140],['win',0,560,270,160],['win',220,800,180,140],['win',1100,180,90,140],['win',1100,440,90,60],['win',1100,660,90,120]],
+ fur:[['cucina',300,45,0,360,60],['tavolo',300,230,0,180,90,{s:6}],['divano',65,560,270,240,95,{n:4}],['tavolino',200,560,90],['letto',850,115,0],['comodino',745,35,0],['comodino',955,35,0],['armadio',940,315,180,250,60],['lavabo',760,378,0],['doccia',1040,400,0,90,90],['wc',900,496,180],['bidet',965,497,180],['scrivania',850,570,0],['sedia',850,640,180],['lettosing',990,737,90,90,190],['armadio',760,755,180,150,60]],
+ rooms:[[250,420,'Soggiorno – cucina'],[720,180,'Camera'],[800,440,'Bagno'],[760,680,'Cameretta']]}];
+function useTpl(T){if(!startProject(T.n,buildTpl(T)))return;(T.rooms||[]).forEach(([x,y,name])=>{const r=autoRegion(x,y);if(!r.err)S.items.push({id:S.nid++,t:'room',pts:r.pts,name})});states=[snap()];si=0;persist();closeModal();hideHome();setTool('select');panel();fitAll();toast('Modello “'+T.n+'” inserito')}
+function tplThumb(c,T){const W=150,H=100,d=devicePixelRatio||1;c.width=W*d;c.height=H*d;c.style.width=W+'px';c.style.height=H+'px';const x=c.getContext('2d');x.scale(d,d);x.fillStyle='#0284c7';x.fillRect(0,0,W,H);
+ const k=Math.min((W-14)/T.W,(H-14)/T.H);x.translate((W-T.W*k)/2,(H-T.H*k)/2);x.scale(k,k);x.strokeStyle='#fff';x.lineWidth=24;x.strokeRect(0,0,T.W,T.H);x.lineWidth=10;(T.part||[]).forEach(p=>{x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke()});
+ x.lineWidth=1/k;(T.fur||[]).forEach(a=>{const df=LIBMAP[a[0]],w=a[4]||df.w,h=a[5]||df.h;x.save();x.translate(a[1],a[2]);x.rotate(a[3]*Math.PI/180);x.strokeRect(-w/2,-h/2,w,h);x.restore()})}
+function openTemplates(){modal(`<h3>Modelli</h3><div class="hint">Scegli una pianta di partenza: poi la modifichi come vuoi.</div><div class="tplg"></div><div class="btns"><button id="tx">Chiudi</button></div>`,b=>{b.querySelector('#tx').onclick=closeModal;const g=b.querySelector('.tplg');TPLS.forEach(T=>{const e=document.createElement('button');e.className='tpl';const c=document.createElement('canvas');tplThumb(c,T);e.appendChild(c);const n=document.createElement('b');n.textContent=T.n;const s=document.createElement('small');s.textContent=T.d;e.append(n,s);e.onclick=()=>useTpl(T);g.appendChild(e)})})}
+/* animazione: la pianta si disegna a tratti, resta un momento e ricomincia */
+const HA=(()=>{const P=[];const L=(pts,w,a)=>P.push({pts,w:w||1.5,a:a||1});
+ const R=(x,y,w,h,lw,a)=>L([[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],lw,a);
+ const A=(cx,cy,r,a0,a1,lw,a)=>{const p=[];for(let i=0;i<=24;i++){const t=(a0+(a1-a0)*i/24)*Math.PI/180;p.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}L(p,lw,a)};
+ /* muri esterni (doppia linea) e tramezzi */
+ R(0,0,1000,700,3);R(22,22,956,656,3);
+ L([[560,22],[560,170]],2.5);L([[575,22],[575,170]],2.5);L([[560,260],[560,500]],2.5);L([[575,260],[575,385]],2.5);L([[575,400],[575,500]],2.5);L([[560,590],[560,678]],2.5);L([[575,590],[575,678]],2.5);
+ L([[575,385],[978,385]],2.5);L([[575,400],[978,400]],2.5);
+ /* porte */
+ L([[575,170],[665,170]],2);A(575,170,90,0,90,1,.75);L([[575,500],[665,500]],2);A(575,500,90,0,90,1,.75);
+ /* finestre */
+ [[130,0,170,22],[690,0,160,22],[200,678,200,22],[720,678,150,22]].forEach(([x,y,w,h])=>{R(x,y,w,h,1.5);L([[x,y+h/2],[x+w,y+h/2]],1)});
+ [[0,230,22,180],[978,130,22,150],[978,480,22,130]].forEach(([x,y,w,h])=>{R(x,y,w,h,1.5);L([[x+w/2,y],[x+w/2,y+h]],1)});
+ /* arredi */
+ R(700,40,200,230,1.5,.8);R(715,55,80,45,1,.8);R(805,55,80,45,1,.8);L([[700,125],[900,125]],1,.8);R(645,40,45,45,1,.8);R(910,40,45,45,1,.8);
+ R(40,520,90,140,1.5,.8);R(150,570,230,90,1.5,.8);R(165,625,200,35,1,.8);R(190,490,150,55,1,.8);
+ R(40,40,420,65,1.5,.8);A(90,72,18,0,360,1,.8);A(135,72,18,0,360,1,.8);R(250,52,80,42,1,.8);
+ R(190,230,200,110,1.5,.8);[[215,190],[300,190],[215,342],[300,342]].forEach(([x,y])=>R(x,y,55,38,1,.8));
+ R(600,590,230,80,1.5,.8);R(612,602,206,56,1,.8);R(880,420,80,80,1.5,.8);L([[880,420],[960,500]],1,.8);A(920,625,34,0,360,1,.8);
+ /* quote */
+ L([[0,-45],[1000,-45]],1,.6);L([[0,-60],[0,-30]],1,.6);L([[1000,-60],[1000,-30]],1,.6);L([[-45,0],[-45,700]],1,.6);L([[-60,0],[-30,0]],1,.6);L([[-60,700],[-30,700]],1,.6);
+ let tot=0;P.forEach(s=>{s.len=0;for(let i=1;i<s.pts.length;i++)s.len+=Math.hypot(s.pts[i][0]-s.pts[i-1][0],s.pts[i][1]-s.pts[i-1][1]);s.from=tot;tot+=s.len});
+ return{P,tot,raf:0,t0:0}})();
+function haFrame(ts){const c=$('#homeCv');if(!c||$('#home').hidden){HA.raf=0;return}
+ const W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
+ const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0891d6');bg.addColorStop(1,'#035f94');x.fillStyle=bg;x.fillRect(0,0,W,H);
+ for(const[st,al]of[[24,.07],[120,.14]]){x.strokeStyle='rgba(255,255,255,'+al+')';x.lineWidth=1;x.beginPath();for(let i=.5;i<W;i+=st){x.moveTo(i,0);x.lineTo(i,H)}for(let j=.5;j<H;j+=st){x.moveTo(0,j);x.lineTo(W,j)}x.stroke()}
+ if(!HA.t0)HA.t0=ts;const still=matchMedia('(prefers-reduced-motion: reduce)').matches,DRAW=11000,HOLD=3500,FADE=900,t=still?DRAW:(ts-HA.t0)%(DRAW+HOLD+FADE);
+ const q=Math.min(1,t/DRAW),done=HA.tot*(q<.5?2*q*q*.5+q*.5:q*.5+(1-2*(1-q)*(1-q))*.5),alpha=t>DRAW+HOLD?1-(t-DRAW-HOLD)/FADE:1;
+ /* la pianta occupa lo spazio lasciato libero dal riquadro dei pulsanti */
+ const wide=W>=820,ax=wide?400:12,ay=12,aw=(wide?W-400:W-12)-12,ah=(wide?H:H-($('#homeCard').offsetHeight+24))-24,k=Math.max(.05,Math.min(aw/1130,ah/830));
+ x.save();x.translate(ax+aw/2,ay+ah/2);x.scale(k,k);x.translate(-472,-322);x.lineCap='round';x.lineJoin='round';let tip=null;
+ for(const s of HA.P){if(s.from>=done)break;if(!s.len)continue;let left=done-s.from;x.strokeStyle='rgba(255,255,255,'+(s.a*alpha*.95)+')';x.lineWidth=Math.max(s.w,.8/k);x.beginPath();x.moveTo(s.pts[0][0],s.pts[0][1]);
+  for(let i=1;i<s.pts.length&&left>0;i++){const a=s.pts[i-1],b=s.pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),f=Math.min(1,left/(l||1)),px=a[0]+(b[0]-a[0])*f,py=a[1]+(b[1]-a[1])*f;x.lineTo(px,py);left-=l;if(left<=0&&q<1)tip=[px,py]}x.stroke()}
+ const ta=Math.max(0,Math.min(1,(t-DRAW*.85)/900))*alpha;if(ta>0){x.fillStyle='rgba(255,255,255,'+ta+')';x.font='600 26px system-ui';x.textAlign='center';[['SOGGIORNO',290,420],['CAMERA',775,325],['BAGNO',775,545]].forEach(a=>x.fillText(a[0],a[1],a[2]));x.font='20px system-ui';x.fillText('10,00 m',500,-58);x.save();x.translate(-58,350);x.rotate(-Math.PI/2);x.fillText('7,00 m',0,0);x.restore()}
+ if(tip){x.fillStyle='#fff';x.beginPath();x.arc(tip[0],tip[1],5/k,0,7);x.fill();x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.arc(tip[0],tip[1],13/k,0,7);x.fill()}
+ x.restore();HA.raf=still?0:requestAnimationFrame(haFrame)}
+function showHome(){const h=$('#home');if(!h)return;closePop();h.hidden=false;const c=$('#hCont');c.hidden=!hasWork();$('#hContName').textContent=CURNAME;HA.t0=0;if(!HA.raf)HA.raf=requestAnimationFrame(haFrame)}
+function hideHome(){const h=$('#home');if(!h||h.hidden)return;h.hidden=true;cancelAnimationFrame(HA.raf);HA.raf=0;resize()}
+$('#hCont').onclick=hideHome;$('#hLoad').onclick=openLoad;$('#hTpl').onclick=openTemplates;
+$('#hNew').onclick=()=>askText('Nome del nuovo progetto','Progetto '+((DB&&ready?PROJ.length:archList().length+(hasWork()?1:0))+1),v=>{if(!v)return;if(startProject(v,{})){hideHome();setTool('select');toast('Creato “'+v+'”')}});
+$('#bHome').onclick=showHome;
+addEventListener('resize',()=>{if(!$('#home').hidden&&!HA.raf)HA.raf=requestAnimationFrame(haFrame)});
+/* con la schermata iniziale aperta le scorciatoie da tastiera non devono toccare il disegno */
+addEventListener('keydown',e=>{if($('#home').hidden||$('#modal').style.display==='flex')return;if(e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ')e.stopImmediatePropagation()},true);
 initTheme();restore();buildTools();try{if(localStorage.getItem('planimetria-lib')==='0')$('#app').classList.add('noL')}catch(e){}spState();buildLib();states=[snap()];si=0;setTool('select');panel();resize();if(S.items.length||S.under)fitAll();setSync('local','Salvato su questo dispositivo');gridUI();initSync();
+if(SET.home!==false)showHome();
 </script>
 <script>
 /* App installabile: funziona offline quando è pubblicata su https (es. GitHub Pages) */
