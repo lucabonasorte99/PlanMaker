@@ -1256,10 +1256,27 @@ async function unzipDxf(file){const u=new Uint8Array(await file.arrayBuffer()),v
  throw new Error('Nello ZIP non c’è nessun file DXF')}
 async function normalizeImport(f){const n=f.name.toLowerCase();if(/\.(dxf|dwg|pdf|png|jpe?g|webp|gif)$/.test(n))return f;
  const h=new Uint8Array(await f.slice(0,200).arrayBuffer()),s=String.fromCharCode(...h);if(h[0]===0x50&&h[1]===0x4b)return unzipDxf(f);if(/^\s*(999[\s\S]*?\s)?0\r?\n\s*SECTION/.test(s))return new File([f],f.name+'.dxf');return f}
-/* file mandato a PlanMaker con "Condividi" da Drive, WhatsApp o File: lo ha messo da parte il service worker */
+async function importImageFile(f){const src=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(f)});const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=()=>rej(new Error('immagine non leggibile'));im.src=src});
+ const c=document.createElement('canvas');const k=Math.min(1,3000/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);await setUnderImg({src:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height,s:1500/c.width})}
+/* un file arrivato da fuori (Condividi sul tablet, Apri con sul PC): riconosce il tipo e lo apre */
+const fileKind=f=>{const n=f.name.toLowerCase(),t=f.type||'';return /\.dxf$/.test(n)?'dxf':/\.dwg$/.test(n)?'dwg':/\.pdf$/.test(n)||t==='application/pdf'?'pdf':/\.(png|jpe?g|webp|gif|bmp)$/.test(n)||t.startsWith('image/')&&!/dxf|dwg/.test(t)?'img':/\.json$/.test(n)||t==='application/json'?'json':''};
+const msgBox=(title,html)=>modal(`<h3>${title}</h3><div class="hint">${html}</div><div class="btns"><button class="pri" id="mgx">Ho capito</button></div>`,b=>{b.querySelector('#mgx').onclick=closeModal});
+async function openIncoming(file){try{let f=file;if(!fileKind(f)||/\.zip$/i.test(f.name)){f=await normalizeImport(f)}const k=fileKind(f);
+ if(k==='dwg'){msgBox('File DWG',DWG_HELP);return}
+ if(k==='json'){loadFile(f);return}
+ if(!k){msgBox('Formato non supportato',`“${esc(file.name)}” non si può aprire. PlanMaker apre DXF (anche in ZIP), PDF, immagini e progetti .json.`);return}
+ /* se c'è già un disegno aperto, chiede dove mettere il file: così non si sostituisce niente per sbaglio */
+ if(!hasWork()){await openAs(f,k);return}
+ modal(`<h3>Dove lo apro?</h3><div class="hint"><b>${esc(f.name)}</b></div><div class="btns"><button class="pri" id="win">In un nuovo progetto</button><button id="wcur">Nel progetto “${esc(CURNAME)}”${S.under?' (sostituisce lo sfondo)':''}</button><button id="wno">Annulla</button></div>`,b=>{b.querySelector('#wno').onclick=closeModal;b.querySelector('#wcur').onclick=()=>{closeModal();openAs(f,k)};b.querySelector('#win').onclick=()=>{closeModal();if(startProject(f.name.replace(/\.[^.]+$/,''),{}))openAs(f,k)}})}catch(e){toast('File non aperto: '+e.message)}}
+async function openAs(f,k){try{if(k==='dxf'){await readDxfFile(f);return}
+ if(k==='img'){await importImageFile(f);hideHome();toast('Immagine importata');return}
+ modal(`<h3>Importa PDF</h3><div class="hint"><b>${esc(f.name)}</b></div><div class="row"><label>Pagina</label><input type="number" id="pp" value="1" min="1"></div><div class="row"><label>Scala 1:</label><input type="number" id="ps" placeholder="es. 100 (vuoto = calibra poi)"></div><div class="hint" id="pst"></div><div class="btns"><button class="pri" id="pok">Importa</button><button id="pno">Annulla</button></div>`,b=>{b.querySelector('#pno').onclick=closeModal;b.querySelector('#pok').onclick=async()=>{const st=b.querySelector('#pst');st.textContent='Importo…';try{const d=await importPDF(f,parseInt(b.querySelector('#pp').value),parseFloat(b.querySelector('#ps').value));await setUnderImg(d);closeModal();hideHome();toast(`PDF pagina ${d.page}/${d.pages} importato`)}catch(e){st.textContent='Errore: '+e.message}}})}catch(e){toast('File non aperto: '+e.message)}}
+/* file mandato a PlanMaker con "Condividi" da WhatsApp, Drive o File: lo ha messo da parte il service worker */
 async function takeShared(){if(!/[?&]shared=1/.test(location.search)||!window.caches)return;try{history.replaceState(null,'',location.pathname)}catch(e){}
  try{const c=await caches.open('planmaker-share'),r=await c.match('./shared-file');if(!r){toast('Nessun file ricevuto');return}let name='disegno.dxf';try{name=decodeURIComponent(r.headers.get('x-name')||name)}catch(e){}const blob=await r.blob();await c.delete('./shared-file');
-  const f=await normalizeImport(new File([blob],name)),n=f.name.toLowerCase();if(n.endsWith('.dxf'))await readDxfFile(f);else if(n.endsWith('.dwg'))modal(`<h3>File DWG</h3><div class="hint">${DWG_HELP}</div><div class="btns"><button class="pri" id="dwx">Ho capito</button></div>`,b=>{b.querySelector('#dwx').onclick=closeModal});else toast('Da “Condividi” si importano i file DXF (anche in ZIP)')}catch(e){toast('File non importato: '+e.message)}}
+  await openIncoming(new File([blob],name,{type:blob.type}))}catch(e){toast('File non importato: '+e.message)}}
+/* "Apri con" sul computer, con l'app installata */
+if(window.launchQueue&&launchQueue.setConsumer)launchQueue.setConsumer(async p=>{try{if(p&&p.files&&p.files.length)openIncoming(await p.files[0].getFile())}catch(e){toast('File non aperto: '+e.message)}});
 function openImport(){modal(`<h3>Importa sfondo</h3>
 <div class="hint">Scegli che cosa vuoi importare.</div>
 <div class="imsrc">
